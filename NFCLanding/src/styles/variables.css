@@ -1,0 +1,30 @@
+:root {
+  /* Colores */
+  --color-primary: #7a3dcf;
+  --color-primary-dark: #137847;
+  --color-secondary: #1b7a6f;
+
+  --color-background: #eef2ef;
+  --color-surface: #ffffff;
+
+  --color-text: #0f172a;
+  --color-text-muted: #137847;
+
+  --color-border: #e0d8d8;
+
+  /* Tipografía */
+  --font-primary: Inter, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+
+  /* Bordes */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  /* Sombras */
+  --shadow-sm: 0 4px 12px rgba(19, 42, 95, 0.06);
+  --shadow-md: 0 12px 30px rgba(15, 23, 42, 0.1);
+
+  /* Contenedor */
+  --container-width: 1200px;
+}
