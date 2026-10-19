@@ -1,16 +1,16 @@
 :root {
   /* Colores */
   --color-primary: #7a3dcf;
-  --color-primary-dark: #137847;
+  --color-primary-dark: #6432aa;
   --color-secondary: #1b7a6f;
 
-  --color-background: #eef2ef;
+  --color-background: #f0f2f7;
   --color-surface: #ffffff;
 
   --color-text: #0f172a;
-  --color-text-muted: #137847;
+  --color-text-muted: #475569;
 
-  --color-border: #e0d8d8;
+  --color-border: #e3e5ee;
 
   /* Tipografía */
   --font-primary: Inter, system-ui, -apple-system, BlinkMacSystemFont,

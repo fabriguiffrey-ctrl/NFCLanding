@@ -1,4 +1,52 @@
+import { useState } from "react";
+
+// ============================================================
+// NÚMERO DE WHATSAPP — reemplazar por el número real.
+// Formato: código de país + número, sin espacios ni símbolos.
+// Ejemplo Argentina: 5491122334455
+// ============================================================
+const WHATSAPP_NUMBER = "5491100000000";
+
+const INITIAL_FORM = {
+  name: "",
+  business: "",
+  phone: "",
+  email: "",
+  message: "",
+};
+
 function ContactForm() {
+  const [form, setForm] = useState(INITIAL_FORM);
+  const [sending, setSending] = useState(false);
+
+  const handleChange = (event) => {
+    const { id, value } = event.target;
+    setForm((prev) => ({ ...prev, [id]: value }));
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    setSending(true);
+
+    const text = [
+      "Hola, quiero información sobre NFC para mi negocio.",
+      "",
+      `Nombre: ${form.name}`,
+      `Negocio: ${form.business}`,
+      `WhatsApp: ${form.phone}`,
+      form.email ? `Email: ${form.email}` : null,
+      `Necesito: ${form.message}`,
+    ]
+      .filter((line) => line !== null)
+      .join("\n");
+
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+
+    window.open(url, "_blank", "noopener,noreferrer");
+
+    window.setTimeout(() => setSending(false), 2000);
+  };
+
   return (
     <section className="contact" id="contacto-form">
 
@@ -45,7 +93,7 @@ function ContactForm() {
           </div>
 
 
-          <form className="contact-form">
+          <form className="contact-form" onSubmit={handleSubmit}>
 
             <div className="form-group">
 
@@ -57,6 +105,9 @@ function ContactForm() {
                 id="name"
                 type="text"
                 placeholder="Tu nombre"
+                value={form.name}
+                onChange={handleChange}
+                required
               />
 
             </div>
@@ -72,6 +123,9 @@ function ContactForm() {
                 id="business"
                 type="text"
                 placeholder="Nombre de tu negocio"
+                value={form.business}
+                onChange={handleChange}
+                required
               />
 
             </div>
@@ -87,6 +141,9 @@ function ContactForm() {
                 id="phone"
                 type="tel"
                 placeholder="Tu número de WhatsApp"
+                value={form.phone}
+                onChange={handleChange}
+                required
               />
 
             </div>
@@ -102,6 +159,8 @@ function ContactForm() {
                 id="email"
                 type="email"
                 placeholder="tu@email.com"
+                value={form.email}
+                onChange={handleChange}
               />
 
             </div>
@@ -117,6 +176,9 @@ function ContactForm() {
                 id="message"
                 rows="4"
                 placeholder="Contanos brevemente qué te gustaría hacer..."
+                value={form.message}
+                onChange={handleChange}
+                required
               />
 
             </div>
@@ -126,7 +188,7 @@ function ContactForm() {
               type="submit"
               className="contact-form__button"
             >
-              Quiero recibir información
+              {sending ? "Abriendo WhatsApp…" : "Quiero recibir información"}
               <span>→</span>
             </button>
 

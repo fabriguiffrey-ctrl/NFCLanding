@@ -1,50 +1,59 @@
+// ============================================================
+// PRECIOS EDITABLES — reemplazá los valores por los reales.
+// Dejá price en null para mostrar "A medida".
+// ============================================================
+const PLANS = [
+  {
+    name: "START",
+    description: "Para comenzar a conectar tu negocio.",
+    price: "$25.000",
+    priceNote: "Pago único · 1 punto NFC + QR",
+    featured: false,
+    features: [
+      "1 dispositivo NFC + QR",
+      "Página digital personalizada",
+      "Información del negocio",
+      "WhatsApp y redes sociales",
+      "Enlace a Google",
+    ],
+    button: "Quiero empezar",
+  },
+  {
+    name: "PRO",
+    description: "Para negocios que quieren aprovechar más.",
+    price: "$45.000",
+    priceNote: "Pago único · hasta 3 puntos NFC",
+    featured: true,
+    features: [
+      "Todo lo incluido en START",
+      "Múltiples dispositivos NFC",
+      "Menú o catálogo digital",
+      "Promociones",
+      "Personalización avanzada",
+      "Estadísticas de interacción",
+    ],
+    button: "Elegir PRO",
+  },
+  {
+    name: "BUSINESS",
+    description: "Para empresas y negocios con múltiples puntos.",
+    price: null,
+    priceNote: "Presupuesto según alcance",
+    featured: false,
+    features: [
+      "Múltiples sucursales",
+      "Múltiples puntos NFC",
+      "Dashboard centralizado",
+      "Estadísticas avanzadas",
+      "Gestión de contenidos",
+      "Soluciones personalizadas",
+    ],
+    button: "Hablar con nosotros",
+  },
+];
+
 function Pricing() {
-  const plans = [
-    {
-      name: "START",
-      description: "Para comenzar a conectar tu negocio.",
-      price: "Consultar",
-      featured: false,
-      features: [
-        "1 dispositivo NFC + QR",
-        "Página digital personalizada",
-        "Información del negocio",
-        "WhatsApp y redes sociales",
-        "Enlace a Google",
-      ],
-      button: "Quiero empezar",
-    },
-    {
-      name: "PRO",
-      description: "Para negocios que quieren aprovechar más.",
-      price: "Consultar",
-      featured: true,
-      features: [
-        "Todo lo incluido en START",
-        "Múltiples dispositivos NFC",
-        "Menú o catálogo digital",
-        "Promociones",
-        "Personalización avanzada",
-        "Estadísticas de interacción",
-      ],
-      button: "Elegir PRO",
-    },
-    {
-      name: "BUSINESS",
-      description: "Para empresas y negocios con múltiples puntos.",
-      price: "A medida",
-      featured: false,
-      features: [
-        "Múltiples sucursales",
-        "Múltiples puntos NFC",
-        "Dashboard centralizado",
-        "Estadísticas avanzadas",
-        "Gestión de contenidos",
-        "Soluciones personalizadas",
-      ],
-      button: "Hablar con nosotros",
-    },
-  ];
+  const plans = PLANS;
 
   return (
     <section className="pricing" id="planes">
@@ -89,8 +98,12 @@ function Pricing() {
                 </span>
 
                 <h3>
-                  {plan.price}
+                  {plan.price ? `Desde ${plan.price}` : "A medida"}
                 </h3>
+
+                <p className="pricing-card__note">
+                  {plan.priceNote}
+                </p>
 
                 <p>
                   {plan.description}
