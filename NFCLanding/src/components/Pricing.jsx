@@ -1,3 +1,5 @@
+import { Check } from "lucide-react";
+
 function Pricing() {
   const plans = [
     {
@@ -31,7 +33,7 @@ function Pricing() {
     },
     {
       name: "BUSINESS",
-      description: "Para empresas y negocios con múltiples puntos.",
+      description: "Para empresas con múltiples puntos.",
       price: "A medida",
       featured: false,
       features: [
@@ -47,84 +49,56 @@ function Pricing() {
   ];
 
   return (
-    <section className="pricing" id="planes">
-      <div className="container">
-
-        <div className="section-header">
-          <span className="section-eyebrow">
-            SOLUCIONES PARA CADA NEGOCIO
-          </span>
-
+    <section className="lp-section lp-pricing" id="planes">
+      <div className="lp-container">
+        <div className="lp-section-head">
+          <span className="lp-eyebrow">Soluciones para cada negocio</span>
           <h2>
             Empezá simple.
             <span> Crecé cuando quieras.</span>
           </h2>
-
           <p>
-            Elegí la solución que mejor se adapta a tu negocio.
-            Podés comenzar con un solo punto y ampliar cuando lo necesites.
+            Elegí la solución que mejor se adapta a tu negocio. Podés comenzar
+            con un solo punto y ampliar cuando lo necesites.
           </p>
         </div>
 
-        <div className="pricing__grid">
-
+        <div className="lp-pricing__grid">
           {plans.map((plan) => (
             <article
-              className={`pricing-card ${
-                plan.featured ? "pricing-card--featured" : ""
-              }`}
+              className={`lp-plan ${plan.featured ? "lp-plan--featured" : ""}`}
               key={plan.name}
             >
-
               {plan.featured && (
-                <span className="pricing-card__badge">
-                  MÁS ELEGIDO
-                </span>
+                <span className="lp-plan__badge">Más elegido</span>
               )}
 
-              <div className="pricing-card__header">
-
-                <span className="pricing-card__name">
-                  {plan.name}
-                </span>
-
-                <h3>
-                  {plan.price}
-                </h3>
-
-                <p>
-                  {plan.description}
-                </p>
-
+              <div className="lp-plan__head">
+                <span className="lp-plan__name">{plan.name}</span>
+                <h3>{plan.price}</h3>
+                <p>{plan.description}</p>
               </div>
 
-              <ul className="pricing-card__features">
-
+              <ul className="lp-plan__features">
                 {plan.features.map((feature) => (
                   <li key={feature}>
-                    <span>✓</span>
+                    <Check size={15} />
                     {feature}
                   </li>
                 ))}
-
               </ul>
 
               <a
                 href="#contacto"
-                className={`pricing-card__button ${
-                  plan.featured
-                    ? "pricing-card__button--primary"
-                    : ""
-                }`}
+                className={`lp-btn ${
+                  plan.featured ? "lp-btn--light" : "lp-btn--outline"
+                } lp-plan__button`}
               >
                 {plan.button}
               </a>
-
             </article>
           ))}
-
         </div>
-
       </div>
     </section>
   );

@@ -1,16 +1,40 @@
-# React + Vite
+# NFC Landing
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Primera versión demo de una plataforma NFC para negocios. Incluye el sitio comercial, la página pública que abre el cliente al acercar el celular y un dashboard para el dueño del negocio.
 
-Currently, two official plugins are available:
+## Demo
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Sitio comercial: `/`
+- Página pública del negocio: `/b/cafe-central?p=mesa-1`
+- Login del dashboard: `/login`
+- Dashboard: `/dashboard`
 
-## React Compiler
+Credenciales del demo (cualquier email y contraseña funcionan):
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```text
+demo@nfc.app
+demo
+```
 
-## Expanding the Oxlint configuration
+## Qué incluye
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- Página pública mobile-first con accesos a WhatsApp, Instagram, reseñas, menú, ubicación y llamada.
+- Registro de visitas y clics por punto NFC/QR.
+- Dashboard con métricas, gráfico por día, acciones más usadas, ranking de puntos y actividad reciente.
+- Administración de puntos NFC/QR: crear, activar/desactivar, copiar enlace, probar y eliminar.
+- Editor de contenido: datos del negocio, color de marca, menú y promociones.
+- Persistencia en `localStorage` (demo sin backend).
+
+## Scripts
+
+```bash
+npm install
+npm run dev
+npm run lint
+npm run build
+npm run preview
+```
+
+## Notas de despliegue
+
+Al usar rutas limpias con React Router, el hosting necesita devolver `index.html` para cualquier ruta (SPA fallback). En Vercel/Netlify/GitHub Pages hay que configurar ese rewrite para que funcionen enlaces como `/b/cafe-central`.

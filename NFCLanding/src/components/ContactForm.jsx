@@ -1,145 +1,91 @@
+import { useState } from "react";
+import { ArrowRight, Check } from "lucide-react";
+
 function ContactForm() {
+  const [sent, setSent] = useState(false);
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    setSent(true);
+  };
+
   return (
-    <section className="contact" id="contacto-form">
-
-      <div className="container">
-
-        <div className="contact__grid">
-
-          <div className="contact__info">
-
-            <span className="section-eyebrow">
-              HABLEMOS
-            </span>
-
+    <section className="lp-section lp-contact" id="contacto-form">
+      <div className="lp-container">
+        <div className="lp-contact__grid">
+          <div className="lp-contact__info">
+            <span className="lp-eyebrow">Hablemos</span>
             <h2>
               Contanos sobre
               <span> tu negocio.</span>
             </h2>
-
             <p>
-              No necesitás saber de NFC ni de tecnología.
-              Contanos qué querés conseguir y nosotros te
-              ayudamos a encontrar la solución adecuada.
+              No necesitás saber de NFC ni de tecnología. Contanos qué querés
+              conseguir y nosotros te ayudamos a encontrar la solución adecuada.
             </p>
 
-            <div className="contact__benefits">
-
-              <div>
-                <span>✓</span>
-                <p>Te asesoramos sin compromiso.</p>
-              </div>
-
-              <div>
-                <span>✓</span>
-                <p>Diseñamos la experiencia para tu negocio.</p>
-              </div>
-
-              <div>
-                <span>✓</span>
-                <p>Podés comenzar con un solo punto NFC.</p>
-              </div>
-
-            </div>
-
+            <ul className="lp-contact__benefits">
+              <li>
+                <Check size={15} />
+                Te asesoramos sin compromiso.
+              </li>
+              <li>
+                <Check size={15} />
+                Diseñamos la experiencia para tu negocio.
+              </li>
+              <li>
+                <Check size={15} />
+                Podés comenzar con un solo punto NFC.
+              </li>
+            </ul>
           </div>
 
-
-          <form className="contact-form">
-
-            <div className="form-group">
-
-              <label htmlFor="name">
-                Nombre
+          <form className="lp-form" onSubmit={handleSubmit}>
+            <div className="lp-form__row">
+              <label>
+                <span>Nombre</span>
+                <input type="text" placeholder="Tu nombre" required />
               </label>
 
-              <input
-                id="name"
-                type="text"
-                placeholder="Tu nombre"
-              />
-
+              <label>
+                <span>Negocio</span>
+                <input type="text" placeholder="Nombre de tu negocio" required />
+              </label>
             </div>
 
-
-            <div className="form-group">
-
-              <label htmlFor="business">
-                Negocio
+            <div className="lp-form__row">
+              <label>
+                <span>WhatsApp</span>
+                <input type="tel" placeholder="Tu número de WhatsApp" />
               </label>
 
-              <input
-                id="business"
-                type="text"
-                placeholder="Nombre de tu negocio"
-              />
-
+              <label>
+                <span>Email</span>
+                <input type="email" placeholder="tu@email.com" required />
+              </label>
             </div>
 
-
-            <div className="form-group">
-
-              <label htmlFor="phone">
-                WhatsApp
-              </label>
-
-              <input
-                id="phone"
-                type="tel"
-                placeholder="Tu número de WhatsApp"
-              />
-
-            </div>
-
-
-            <div className="form-group">
-
-              <label htmlFor="email">
-                Email
-              </label>
-
-              <input
-                id="email"
-                type="email"
-                placeholder="tu@email.com"
-              />
-
-            </div>
-
-
-            <div className="form-group">
-
-              <label htmlFor="message">
-                ¿Qué necesitás?
-              </label>
-
+            <label>
+              <span>¿Qué necesitás?</span>
               <textarea
-                id="message"
                 rows="4"
                 placeholder="Contanos brevemente qué te gustaría hacer..."
               />
+            </label>
 
-            </div>
-
-
-            <button
-              type="submit"
-              className="contact-form__button"
-            >
-              Quiero recibir información
-              <span>→</span>
+            <button type="submit" className="lp-btn lp-btn--primary lp-form__button">
+              {sent ? "Mensaje enviado" : "Quiero recibir información"}
+              {sent ? <Check size={18} /> : <ArrowRight size={18} />}
             </button>
 
-            <small className="contact-form__note">
-              Te contactaremos para conocer mejor tu proyecto.
+            <small className="lp-form__note">
+              {sent
+                ? "Gracias. Te contactaremos para conocer mejor tu proyecto."
+                : "Te contactaremos para conocer mejor tu proyecto."}
             </small>
-
           </form>
-
         </div>
-
       </div>
-
     </section>
   );
 }

@@ -1,73 +1,65 @@
+import { Globe2, MousePointerClick, Smartphone, Zap } from "lucide-react";
+
 function HowItWorks() {
   const steps = [
     {
       number: "01",
-      icon: "📱",
+      icon: Smartphone,
       title: "Acercá",
-      text: "El cliente acerca su celular al dispositivo NFC."
+      text: "El cliente acerca su celular al dispositivo NFC.",
     },
     {
       number: "02",
-      icon: "⚡",
+      icon: Zap,
       title: "Accedé",
-      text: "La tecnología NFC abre automáticamente la experiencia digital."
+      text: "La tecnología NFC abre la experiencia al instante.",
     },
     {
       number: "03",
-      icon: "🌐",
+      icon: Globe2,
       title: "Explorá",
-      text: "El cliente encuentra toda la información de tu negocio en un solo lugar."
+      text: "Encuentra toda la información del negocio en un lugar.",
     },
     {
       number: "04",
-      icon: "🎯",
+      icon: MousePointerClick,
       title: "Interactuá",
-      text: "Puede contactar, reservar, comprar, seguirte o dejar una reseña."
-    }
+      text: "Contacta, reserva, compra, sigue o deja una reseña.",
+    },
   ];
 
   return (
-    <section className="how-it-works" id="como-funciona">
-      <div className="container">
-
-        <div className="section-header">
-          <span className="section-eyebrow">
-            CÓMO FUNCIONA
-          </span>
-
+    <section className="lp-section lp-how" id="como-funciona">
+      <div className="lp-container">
+        <div className="lp-section-head">
+          <span className="lp-eyebrow">Cómo funciona</span>
           <h2>
             Del mundo físico
             <span> al digital.</span>
           </h2>
-
           <p>
-            Una experiencia simple para vos y todavía más simple
-            para tus clientes.
+            Una experiencia simple para vos y todavía más simple para tus
+            clientes.
           </p>
         </div>
 
-        <div className="steps">
-
-          {steps.map((step) => (
-            <article className="step" key={step.number}>
-
-              <div className="step__number">
-                {step.number}
-              </div>
-
-              <div className="step__icon">
-                {step.icon}
-              </div>
-
-              <h3>{step.title}</h3>
-
-              <p>{step.text}</p>
-
-            </article>
-          ))}
-
+        <div className="lp-steps">
+          {steps.map((step) => {
+            const Icon = step.icon;
+            return (
+              <article className="lp-step" key={step.number}>
+                <div className="lp-step__top">
+                  <span className="lp-step__icon">
+                    <Icon size={20} />
+                  </span>
+                  <span className="lp-step__number">{step.number}</span>
+                </div>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </article>
+            );
+          })}
         </div>
-
       </div>
     </section>
   );
