@@ -1,0 +1,74 @@
+PREGUNTAS PARA DEFINIR EL SISTEMA (detoque)
+Sesión recuperada: ses_e3cc95804ffe - "Sitios web multi-tenant con elementos administrables"
+Fecha: 2026-11-09 23:08
+Las marcadas con [B] bloquean la arquitectura.
+
+A. PRODUCTO Y PLANES
+1. [B] ¿La web del tenant es una landing de una sola página o multipágina? ¿Cuántas secciones/páginas incluye cada plan?
+2. [B] ¿Qué módulos son estándar y cuáles opcionales: catálogo, carrito/pedidos, reservas/turnos, blog, formularios, FAQ, galería, testimonios, cupones, pagos online?
+3. [B] ¿START / PRO / BUSINESS son los planes definitivos? ¿Precios? ¿Setup único + abono mensual? ¿Límites por plan (productos, sucursales, puntos NFC, dominio propio, quitar marca)?
+4. ¿Se vende autoservicio o asistido? ¿Quién crea la web: el tenant o nuestro equipo?
+5. [B] ¿Qué son exactamente los "botones administrables": los accesos de la ficha pública (WhatsApp, Instagram, reseñas, mapa, llamada, catálogo) o también botones dentro de la web y por punto NFC?
+6. ¿Se venden sitios sin NFC y NFC sin sitio, o siempre van juntos?
+
+B. DISEÑO Y ADMINISTRACIÓN DEL SITIO
+7. [B] ¿Diseño 100% a medida o plantillas base + personalización? ¿Cuántas plantillas iniciales y por rubros?
+8. [B] ¿Qué puede tocar el tenant sin nosotros: colores, tipografías, logo, textos, imágenes, orden/visibilidad de secciones? ¿Hasta dónde?
+9. [B] ¿Hay revisión/aprobación nuestra antes de publicar? ¿Borrador vs publicado, historial y deshacer?
+10. ¿La marca "detoque" queda visible? ¿Se puede quitar según plan?
+11. ¿El tenant puede subir su propio diseño (Figma) o solo elegir de lo nuestro?
+12. ¿Solo español (Argentina) o multi-idioma? ¿Multi-moneda?
+13. [B] ¿Secciones fijas configurables o constructor de bloques libre tipo Webflow? (Recomiendo secciones fijas para v1.)
+
+C. DOMINIOS Y ARQUITECTURA
+14. [B] Confirmar patrón: ¿{tenant}.detoque.ar o detoque.{tenant}.ar? ¿Cuál es el dominio raíz?
+15. [B] ¿Dominio propio en todos los planes o solo PRO/BUSINESS? ¿Quién configura DNS (CNAME/A)? ¿SSL automático? ¿Estados de verificación?
+16. ¿Un tenant puede tener varios dominios, sitios o sucursales? ¿Un dominio apunta a una sola web?
+17. ¿Qué pasa al renombrar el slug? ¿Redirects 301?
+18. [B] ¿Hosting previsto: Vercel, Netlify, Cloudflare, VPS/Docker? ¿Wildcard TLS? ¿Región?
+19. [B] ¿Base compartida con tenantId, schema por tenant o DB por tenant? (Recomiendo Postgres compartido con tenantId.)
+20. ¿Cuántos tenants esperás a 6/12/24 meses?
+21. [B] ¿El sitio público necesita SEO fuerte? Si sí, el SPA no alcanza: propongo Astro/Next para webs públicas + React para el dashboard. ¿Lo aprobás?
+
+D. DATOS, ADMIN Y BACKEND
+22. [B] ¿Pasamos a Postgres en producción y dejamos SQLite solo para desarrollo?
+23. [B] Auth: ¿solo email/contraseña? ¿Invitaciones, recuperación, roles (superadmin, dueño, editor/staff), 2FA, Google?
+24. [B] ¿Panel de plataforma separado (admin.detoque.ar) para tenants, dominios, planes, leads y facturación?
+25. ¿Programación de publicación, duplicar sitio, plantillas por rubro, catálogo de componentes?
+26. ¿Media: logo, favicon, OG, galería, video? ¿Storage S3/R2/UploadThing? ¿Límites y optimización?
+27. ¿SEO por tenant: title, description, OG, sitemap, robots, JSON-LD LocalBusiness, canonical? ¿Analytics/pixels (GA4, Meta)? ¿Consentimiento de cookies?
+28. ¿Leads caen en el dashboard, email o WhatsApp? ¿Proveedor de email transaccional?
+29. ¿Mantenemos carrito/pedidos? ¿Pagos online (Mercado Pago/Stripe)? ¿Tiempo real (SSE/WebSockets)? ¿Notificaciones?
+30. ¿Reseñas/experiencias: moderación, publicación y vínculo con Google Reviews?
+31. ¿Analytics NFC/QR: retención, exportación, hash de IP, atribución por punto?
+32. ¿Auditoría, backups y exportación de datos del tenant?
+
+E. NFC/QR
+33. [B] ¿Quién provee y graba los tags? ¿Los programamos nosotros y los enviamos? ¿El tenant los compra?
+34. [B] ¿La URL del tag es el dominio del tenant (/p/:point) o una URL corta estable tipo detoque.ar/t/:code con redirect? (Recomiendo URL corta estable.)
+35. ¿Contenido distinto por mesa/aula o todos al mismo sitio?
+36. ¿Reasignación de tags perdidos/dañados? ¿Cantidad inicial incluida?
+
+F. ONBOARDING, FACTURACIÓN Y LEGAL
+37. ¿Alta manual por nosotros o autorregistro con aprobación?
+38. ¿Facturación con Mercado Pago, Stripe o transferencia? ¿Mensual/anual? ¿Trial? ¿Suspensión por impago?
+39. ¿Facturación fiscal Argentina (ARCA/AFIP)? ¿Quién factura?
+40. ¿Soporte, SLA y capacitación al tenant?
+41. ¿Términos, privacidad, propiedad del contenido y baja con borrado de datos (Ley 25.326)?
+42. ¿Usamos la identidad visual actual de detoque o hay ajustes de marca?
+
+G. PRIORIDADES
+43. [B] ¿Qué querés primero: (a) fichas públicas administrables, (b) webs completas administrables, (c) dominios propios, (d) autoservicio + facturación?
+44. ¿Plazo, equipo y quién diseña? ¿Yo implemento frontend y backend completos?
+45. ¿Hay clientes reales esperando? ¿Cuántos y para cuándo?
+46. ¿Presupuesto de infraestructura y herramientas ya contratadas?
+47. ¿Qué del demo actual conservamos (catálogo, carrito, pedidos, experiencias, métricas) y qué descartamos?
+
+CONTEXTO PREVIO (sesión anterior, "Plan de páginas separadas..."):
+Propuesta: (c) híbrido (registry de plantillas base + bloques custom) + panel interno de detoque + mantener /b/:slug al inicio y agregar dominio propio después.
+Las 3 macro-decisiones eran:
+- Plantillas: registry vs bespoke vs híbrido.
+- Alta de páginas: panel interno vs CLI vs ambas.
+- Ruteo: /b/:slug vs subdominio/dominio propio.
+
+Con las respuestas a las [B] (sobre todo 1, 2, 3, 5, 7, 8, 9, 14, 15, 18, 19, 21, 22, 23, 24, 33, 34 y 43) se cierra la arquitectura y se escribe el plan (docs/PLAN.md).
