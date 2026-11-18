@@ -3,15 +3,35 @@ import {
   ExternalLink,
   FilePenLine,
   LayoutDashboard,
+  LayoutTemplate,
   LogOut,
+  MessageSquare,
   Nfc,
   RefreshCw,
+  ShoppingBag,
 } from "lucide-react";
 
 import { useApp } from "../store/useApp";
 
 function DashboardLayout() {
-  const { business, session, logout, resetDemo } = useApp();
+  const {
+    business,
+    businesses,
+    activeSlug,
+    setActiveBusiness,
+    session,
+    logout,
+    resetDemo,
+    orders,
+    feedback,
+  } = useApp();
+
+  const pendingOrders = orders.filter(
+    (order) => order.businessId === business.slug && order.status === "pending"
+  ).length;
+  const pendingFeedback = feedback.filter(
+    (item) => item.businessId === business.slug && !item.published
+  ).length;
 
   const handleReset = () => {
     const confirmed = window.confirm(
@@ -22,16 +42,29 @@ function DashboardLayout() {
 
   const navItems = [
     { to: "/dashboard", label: "Resumen", icon: LayoutDashboard, end: true },
-    { to: "/dashboard/puntos", label: "Puntos NFC", icon: Nfc },
+    {
+      to: "/dashboard/pedidos",
+      label: "Pedidos",
+      icon: ShoppingBag,
+      badge: pendingOrders,
+    },
+    {
+      to: "/dashboard/experiencias",
+      label: "Experiencias",
+      icon: MessageSquare,
+      badge: pendingFeedback,
+    },
+    { to: "/dashboard/sitio", label: "Sitio", icon: LayoutTemplate },
     { to: "/dashboard/contenido", label: "Contenido", icon: FilePenLine },
+    { to: "/dashboard/puntos", label: "Puntos NFC", icon: Nfc },
   ];
 
   return (
-    <div className="dash">
+    <div className="dash" style={{ "--brand": business.brandColor }}>
       <aside className="dash__sidebar">
         <div className="dash__brand">
           <Link to="/" className="dash__logo">
-            NFC<span>.</span>
+            detoque<span>.</span>
           </Link>
           <span className="dash__demo-badge">DEMO</span>
         </div>
@@ -42,8 +75,27 @@ function DashboardLayout() {
           </span>
           <div>
             <strong>{business.name}</strong>
-            <span>Plan PRO</span>
+            <span>Plan {business.plan || "PRO"}</span>
           </div>
+        </div>
+
+        <div className="dash__switcher">
+          <span>Cambiar negocio</span>
+          {businesses.map((item) => (
+            <button
+              key={item.slug}
+              type="button"
+              className={`dash__switch ${
+                item.slug === activeSlug ? "is-active" : ""
+              }`}
+              onClick={() => setActiveBusiness(item.slug)}
+              aria-label={`Cambiar a ${item.name}`}
+              title={item.name}
+            >
+              <span aria-hidden="true">{item.logoEmoji}</span>
+              {item.name}
+            </button>
+          ))}
         </div>
 
         <nav className="dash__nav">
@@ -60,6 +112,9 @@ function DashboardLayout() {
               >
                 <Icon size={18} />
                 {item.label}
+                {item.badge > 0 && (
+                  <span className="dash__nav-badge">{item.badge}</span>
+                )}
               </NavLink>
             );
           })}

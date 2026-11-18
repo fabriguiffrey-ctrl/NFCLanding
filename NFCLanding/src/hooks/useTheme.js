@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "nfc-landing-theme";
+const STORAGE_KEY = "detoque-theme";
 
 function readTheme() {
   if (typeof window === "undefined") return "light";

@@ -7,10 +7,11 @@ function Footer() {
         <div className="lp-footer__top">
           <div className="lp-footer__brand">
             <a href="#" className="lp-logo">
-              NFC<span>.</span>
+              detoque<span>.</span>
             </a>
             <p>
-              Tecnología simple para conectar negocios con sus clientes.
+              Experiencias NFC + QR que conectan negocios con sus clientes en un
+              solo toque.
             </p>
           </div>
 
@@ -19,7 +20,7 @@ function Footer() {
               <strong>Producto</strong>
               <a href="#como-funciona">Cómo funciona</a>
               <a href="#servicios">Servicios</a>
-              <a href="#casos">Casos de uso</a>
+              <a href="#demos">Demos en vivo</a>
               <a href="#planes">Planes</a>
             </div>
 
@@ -28,13 +29,14 @@ function Footer() {
               <a href="#contacto">Consultanos</a>
               <a href="#contacto-form">Solicitar información</a>
               <Link to="/login">Demo del dashboard</Link>
+              <Link to="/b/cafe-central">Demo Café Central</Link>
             </div>
           </div>
         </div>
 
         <div className="lp-footer__bottom">
-          <span>© 2026 NFC. Todos los derechos reservados.</span>
-          <span>NFC + QR · Soluciones digitales</span>
+          <span>© 2026 detoque. Todos los derechos reservados.</span>
+          <span>detoque · NFC + QR · Experiencias que conectan</span>
         </div>
       </div>
     </footer>

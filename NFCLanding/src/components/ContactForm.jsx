@@ -21,7 +21,7 @@ function ContactForm() {
             </h2>
             <p>
               No necesitás saber de NFC ni de tecnología. Contanos qué querés
-              conseguir y nosotros te ayudamos a encontrar la solución adecuada.
+              conseguir y nosotros te ayudamos a encontrar la solución a medida.
             </p>
 
             <ul className="lp-contact__benefits">
@@ -31,11 +31,11 @@ function ContactForm() {
               </li>
               <li>
                 <Check size={15} />
-                Diseñamos la experiencia para tu negocio.
+                Diseñamos con vos la experiencia para tu negocio.
               </li>
               <li>
                 <Check size={15} />
-                Podés comenzar con un solo punto NFC.
+                Podés comenzar con un solo punto.
               </li>
             </ul>
           </div>

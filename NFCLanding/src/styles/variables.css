@@ -1,30 +1,32 @@
 :root {
-  /* Colores */
-  --color-primary: #7a3dcf;
-  --color-primary-dark: #137847;
-  --color-secondary: #1b7a6f;
+  /* Detoque brand */
+  --color-primary: #d97757;
+  --color-primary-dark: #bf5f41;
+  --color-secondary: #6a9bcc;
+  --color-tertiary: #788c5d;
 
-  --color-background: #eef2ef;
-  --color-surface: #ffffff;
+  --color-background: #faf9f5;
+  --color-surface: #fffdf8;
 
-  --color-text: #0f172a;
-  --color-text-muted: #137847;
+  --color-text: #141413;
+  --color-text-muted: #6b6a63;
 
-  --color-border: #e0d8d8;
+  --color-border: #e8e6dc;
 
   /* Tipografía */
-  --font-primary: Inter, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
+  --font-primary: "Poppins", Arial, sans-serif;
+  --font-display: "Poppins", Arial, sans-serif;
+  --font-body: "Lora", Georgia, serif;
 
   /* Bordes */
-  --radius-sm: 8px;
+  --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 24px;
 
   /* Sombras */
-  --shadow-sm: 0 4px 12px rgba(19, 42, 95, 0.06);
-  --shadow-md: 0 12px 30px rgba(15, 23, 42, 0.1);
+  --shadow-sm: 0 8px 24px rgba(20, 20, 19, 0.07);
+  --shadow-md: 0 18px 40px rgba(20, 20, 19, 0.12);
 
   /* Contenedor */
-  --container-width: 1200px;
+  --container-width: 1180px;
 }

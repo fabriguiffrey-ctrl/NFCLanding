@@ -18,12 +18,12 @@ function CTA() {
           </h2>
 
           <p>
-            Contanos qué necesitás y diseñamos una solución NFC + web adaptada a
-            tu negocio.
+            Contanos qué necesitás y diseñamos juntos una experiencia NFC + web con la
+            identidad de tu negocio.
           </p>
 
           <a href="#contacto-form" className="lp-btn lp-btn--light lp-btn--lg">
-            Quiero mi solución NFC
+            Quiero mi detoque
             <ArrowRight size={18} />
           </a>
         </div>

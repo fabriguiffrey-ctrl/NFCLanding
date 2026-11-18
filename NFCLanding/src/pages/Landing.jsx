@@ -1,6 +1,7 @@
 import Navbar from "../components/Navbar";
 import Hero from "../components/Hero";
 import HowItWorks from "../components/HowItWorks";
+import DemosSection from "../components/DemosSection";
 import Services from "../components/Services";
 import UseCases from "../components/UseCases";
 import DashboardPreview from "../components/DashboardPreview";
@@ -17,6 +18,7 @@ function Landing() {
       <main>
         <Hero />
         <HowItWorks />
+        <DemosSection />
         <Services />
         <UseCases />
         <DashboardPreview />

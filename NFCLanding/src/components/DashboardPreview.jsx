@@ -55,14 +55,14 @@ function DashboardPreview() {
               <i />
               <i />
             </span>
-            <span className="lp-window__url">dashboard.nfc.app</span>
+            <span className="lp-window__url">app.detoque.app</span>
             <span className="lp-window__bar-spacer" />
           </div>
 
           <div className="lp-window__body">
             <aside className="lp-dash-side">
               <span className="lp-dash-side__brand">
-                NFC<span>.</span>
+                detoque<span>.</span>
               </span>
 
               <span className="lp-dash-side__biz">

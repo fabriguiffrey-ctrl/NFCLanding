@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import {
   ArrowRight,
   Check,
@@ -25,19 +24,19 @@ function Hero() {
           </h1>
 
           <p className="lp-hero__lead">
-            Conectá a tus clientes con tu carta, redes, promociones y reseñas a
-            través de una experiencia simple, rápida y personalizada.
+            detoque conecta a tus clientes con tu carta, redes, promociones y
+            reseñas a través de una experiencia simple, rápida y personalizada.
           </p>
 
           <div className="lp-hero__actions">
             <a href="#contacto" className="lp-btn lp-btn--primary lp-btn--lg">
-              Quiero mi solución
+              Quiero mi detoque
               <ArrowRight size={18} />
             </a>
 
-            <Link to="/login" className="lp-btn lp-btn--outline lp-btn--lg">
-              Ver dashboard demo
-            </Link>
+            <a href="#demos" className="lp-btn lp-btn--outline lp-btn--lg">
+              Ver demos en vivo
+            </a>
           </div>
 
           <ul className="lp-hero__trust">
@@ -61,14 +60,14 @@ function Hero() {
 
           <div className="lp-nfc-card">
             <div className="lp-nfc-card__top">
-              <span>NFC</span>
+              <span>detoque.</span>
               <Nfc size={20} />
             </div>
 
             <div className="lp-nfc-card__body">
               <span className="lp-nfc-card__badge">
                 <Sparkles size={14} />
-                Interacción
+                Un toque, todo conectado
               </span>
 
               <h2>Acercá tu celular</h2>

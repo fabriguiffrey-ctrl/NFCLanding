@@ -14,7 +14,7 @@ function Navbar() {
     <header className="lp-nav">
       <div className="lp-container lp-nav__inner">
         <a href="#" className="lp-logo" onClick={closeMenu}>
-          NFC<span>.</span>
+          detoque<span>.</span>
         </a>
 
         <nav className={`lp-nav__links ${isOpen ? "is-open" : ""}`}>
@@ -24,8 +24,8 @@ function Navbar() {
           <a href="#servicios" onClick={closeMenu}>
             Servicios
           </a>
-          <a href="#casos" onClick={closeMenu}>
-            Casos de uso
+          <a href="#demos" onClick={closeMenu}>
+            Demos
           </a>
           <a href="#planes" onClick={closeMenu}>
             Planes
@@ -51,7 +51,7 @@ function Navbar() {
           </Link>
 
           <a href="#contacto" className="lp-btn lp-btn--primary lp-nav__cta">
-            Quiero mi NFC
+            Quiero mi detoque
             <ArrowUpRight size={16} />
           </a>
 

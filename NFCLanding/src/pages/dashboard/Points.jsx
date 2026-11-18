@@ -39,7 +39,10 @@ function Points() {
   }, [events]);
 
   const publicLink = (point) =>
-    `${window.location.origin}/b/${business.slug}?p=${point.id}`;
+    `${window.location.origin}/t/${point.code}`;
+
+  const directLink = (point) =>
+    `/b/${business.slug}?p=${point.id}`;
 
   const handleAdd = (event) => {
     event.preventDefault();
@@ -108,7 +111,8 @@ function Points() {
                     <strong>{point.name}</strong>
                     <span>
                       {point.type}
-                      {point.location ? ` · ${point.location}` : ""}
+                      {point.location ? ` · ${point.location}` : ""} · /t/
+                      {point.code}
                     </span>
                   </div>
 
@@ -145,7 +149,7 @@ function Points() {
                     </button>
 
                     <a
-                      href={`/b/${business.slug}?p=${point.id}`}
+                      href={directLink(point)}
                       target="_blank"
                       rel="noreferrer"
                       title="Probar toque NFC"

@@ -1,37 +1,103 @@
-# NFC Landing
+# detoque.
 
-Primera versión demo de una plataforma NFC para negocios. Incluye el sitio comercial, la página pública que abre el cliente al acercar el celular y un dashboard para el dueño del negocio.
+Landing y demo de **detoque**, una plataforma NFC y QR para negocios. Incluye el sitio comercial, la página pública que abre el cliente al acercar el celular y un dashboard para el dueño del negocio.
 
 ## Demo
 
 - Sitio comercial: `/`
-- Página pública del negocio: `/b/cafe-central?p=mesa-1`
+- Demo Café Central: `/b/cafe-central?p=mesa-1`
+- Demo Instituto Celsius: `/b/celsius-instituto?p=aula-1`
+- URL corta de tag: `/t/:code` (redirige a la web y al punto correcto)
 - Login del dashboard: `/login`
-- Dashboard: `/dashboard`
+- Dashboard: `/dashboard` (permite cambiar entre ambos negocios)
 
 Credenciales del demo (cualquier email y contraseña funcionan):
 
 ```text
-demo@nfc.app
+demo@detoque.app
 demo
 ```
 
 ## Qué incluye
 
-- Página pública mobile-first con accesos a WhatsApp, Instagram, reseñas, menú, ubicación y llamada.
-- Registro de visitas y clics por punto NFC/QR.
+- Dos demos con identidad propia: Café Central (gastronomía) e Instituto Celsius (educación).
+- Página pública mobile-first 100% enfocada en el cliente: accesos a WhatsApp, Instagram, reseñas, catálogo, ubicación y llamada. Sin datos ni enlaces administrativos.
+- Carrito de compra persistente por negocio, checkout con retiro en mostrador o delivery y seguimiento del último pedido.
+- Formulario de experiencias (estrellas + comentario) y testimonios publicados por el negocio.
+- Registro de visitas y clics por punto NFC/QR, separado por negocio.
 - Dashboard con métricas, gráfico por día, acciones más usadas, ranking de puntos y actividad reciente.
+- Administración de pedidos en vivo: filtros por estado y modo, avance de estados y mensaje editable para el cliente.
+- Moderación de experiencias: publicar, despublicar o eliminar.
 - Administración de puntos NFC/QR: crear, activar/desactivar, copiar enlace, probar y eliminar.
-- Editor de contenido: datos del negocio, color de marca, menú y promociones.
-- Persistencia en `localStorage` (demo sin backend).
+- Editor de contenido por negocio: datos, color de marca, catálogo, promociones, compra/carrito, modos de entrega y formulario de experiencias.
+- Editor de sitio por secciones: plantillas por rubro, portada, accesos, catálogo, promos, experiencias, ubicación, CTA y pie.
+- Borrador/publicado con historial de versiones, aprobación simulada y restauración.
+- Botones administrables con personalización por punto NFC/QR.
+- Marca detoque removible en planes PRO y BUSINESS.
+- URL corta estable de tags: `/t/:code`.
+- Persistencia en `localStorage` (demo sin backend) y sincronización entre pestañas del mismo navegador con `storage` + `BroadcastChannel`.
+
+## Flujos de la demo
+
+### Cliente
+
+1. Abre `/b/cafe-central?p=mesa-1`.
+2. Agrega productos al carrito (persiste aunque recargue).
+3. Elige retiro en mostrador o delivery, completa nombre/dirección/nota y confirma.
+4. Ve el número de pedido y sigue el estado con el mensaje del negocio.
+5. Puede dejar su experiencia con estrellas y comentario.
+
+### Tenant
+
+1. Entra a `/login` y luego a `/dashboard`.
+2. Administra pedidos en `/dashboard/pedidos` (pendiente → preparando → listo/en camino → entregado, o cancelar).
+3. Edita el sitio en `/dashboard/sitio`: plantilla, secciones, botones, borrador y publicación.
+4. Cambia el mensaje que verá el cliente al actualizar el estado.
+5. Publica o despublica experiencias en `/dashboard/experiencias`.
+6. Configura compra, modos de entrega y experiencias en `/dashboard/contenido`.
+
+> El tiempo real funciona entre pestañas del mismo navegador. Para clientes en otros dispositivos hará falta conectar el backend (Fase 3).
+
+## Backend (Fase 1)
+
+El backend vive en `server/` y usa Express 5 + Prisma 7 + SQLite.
+
+```bash
+cp server/.env.example server/.env
+npm install
+npm run db:setup
+npm run dev
+```
+
+- Frontend: `http://localhost:5173`
+- API: `http://localhost:4000`
+- Healthcheck: `http://localhost:4000/api/health`
+- Base local: `server/prisma/dev.db`
+
+Credenciales del seed:
+
+```text
+Admin: admin@nfc.app / admin123
+Dueño: demo@nfc.app / demo
+```
+
+> En esta fase el frontend todavía usa `localStorage`. La conexión al API se hace en la Fase 3.
 
 ## Scripts
 
 ```bash
-npm install
-npm run dev
+npm install          # instala frontend y workspace del backend
+npm run dev          # Vite + API en paralelo
+npm run dev:web      # solo Vite
+npm run dev:api      # solo API con tsx watch
+npm run db:generate  # genera el cliente de Prisma
+npm run db:migrate   # aplica migraciones de Prisma
+npm run db:seed      # carga datos demo
+npm run db:setup     # generate + migrate + seed
+npm run db:studio    # abre Prisma Studio
 npm run lint
-npm run build
+npm run build        # build del frontend
+npm run build:api    # build del backend
 npm run preview
 ```
 

@@ -8,6 +8,8 @@ export const EVENT_META = {
   menu: { label: "Vio el menú", kind: "click" },
   location: { label: "Abrió la ubicación", kind: "click" },
   call: { label: "Llamó al negocio", kind: "click" },
+  order: { label: "Hizo un pedido", kind: "click" },
+  feedback: { label: "Dejó una experiencia", kind: "click" },
 };
 
 export function eventLabel(type) {

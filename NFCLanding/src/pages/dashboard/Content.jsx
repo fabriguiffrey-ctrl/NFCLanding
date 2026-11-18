@@ -2,13 +2,18 @@ import { useState } from "react";
 import {
   Check,
   Clock,
+  GraduationCap,
   AtSign,
   MapPin,
   MessageCircle,
+  MessageSquare,
   Plus,
   Save,
+  ShoppingBag,
   Sparkles,
+  Store,
   Trash2,
+  Truck,
   UtensilsCrossed,
 } from "lucide-react";
 
@@ -45,7 +50,15 @@ function Content() {
   } = useApp();
   const [form, setForm] = useState(business);
   const [syncedRevision, setSyncedRevision] = useState(revision);
+  const [syncedSlug, setSyncedSlug] = useState(business.slug);
   const [saved, setSaved] = useState(false);
+  const isAcademia = business.theme === "academia";
+  const MenuIcon = isAcademia ? GraduationCap : UtensilsCrossed;
+
+  if (business.slug !== syncedSlug) {
+    setSyncedSlug(business.slug);
+    setForm(business);
+  }
 
   if (revision !== syncedRevision) {
     setSyncedRevision(revision);
@@ -57,6 +70,19 @@ function Content() {
     updateBusiness(form);
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2200);
+  };
+
+  const toggleFulfillment = (mode) => {
+    setForm((current) => {
+      const modes = current.fulfillmentModes || [];
+      const next = modes.includes(mode)
+        ? modes.filter((item) => item !== mode)
+        : [...modes, mode];
+      return {
+        ...current,
+        fulfillmentModes: next.length > 0 ? next : [mode],
+      };
+    });
   };
 
   return (
@@ -149,8 +175,10 @@ function Content() {
           <section className="dash-card">
             <div className="dash-card__header">
               <div>
-                <span>Menú</span>
-                <strong>Productos y precios</strong>
+                <span>{isAcademia ? "Cursos" : "Menú"}</span>
+                <strong>
+                  {isAcademia ? "Catálogo y precios" : "Productos y precios"}
+                </strong>
               </div>
               <button
                 type="button"
@@ -166,7 +194,7 @@ function Content() {
               {business.menu.map((item) => (
                 <article className="dash-editor-item" key={item.id}>
                   <span className="dash-editor-item__icon">
-                    <UtensilsCrossed size={16} />
+                    <MenuIcon size={16} />
                   </span>
 
                   <div className="dash-editor-item__fields">
@@ -175,7 +203,7 @@ function Content() {
                       onChange={(event) =>
                         updateMenuItem(item.id, { name: event.target.value })
                       }
-                      placeholder="Producto"
+                      placeholder={isAcademia ? "Curso" : "Producto"}
                     />
                     <input
                       value={item.description}
@@ -260,6 +288,112 @@ function Content() {
                   </button>
                 </article>
               ))}
+            </div>
+          </section>
+
+          <section className="dash-card">
+            <div className="dash-card__header">
+              <div>
+                <span>Venta y pedidos</span>
+                <strong>Configuración de la página</strong>
+              </div>
+            </div>
+
+            <div className="dash-toggle-list">
+              <div className="dash-toggle-row">
+                <div>
+                  <strong>
+                    <ShoppingBag size={15} />
+                    Habilitar compra y carrito
+                  </strong>
+                  <span>
+                    Los clientes pueden armar pedidos desde el catálogo.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={`dash-switch ${
+                    form.commerceEnabled ? "is-on" : ""
+                  }`}
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      commerceEnabled: !form.commerceEnabled,
+                    })
+                  }
+                  aria-pressed={Boolean(form.commerceEnabled)}
+                >
+                  <span />
+                </button>
+              </div>
+
+              <div className="dash-toggle-row">
+                <div>
+                  <strong>
+                    <MessageSquare size={15} />
+                    Habilitar experiencias
+                  </strong>
+                  <span>Mostrar el formulario de opinión en la página.</span>
+                </div>
+                <button
+                  type="button"
+                  className={`dash-switch ${
+                    form.feedbackEnabled ? "is-on" : ""
+                  }`}
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      feedbackEnabled: !form.feedbackEnabled,
+                    })
+                  }
+                  aria-pressed={Boolean(form.feedbackEnabled)}
+                >
+                  <span />
+                </button>
+              </div>
+            </div>
+
+            <div className="dash-field-grid dash-commerce-fields">
+              <label className="is-wide">
+                <span>Modos de entrega</span>
+                <div className="dash-chips">
+                  <button
+                    type="button"
+                    className={`dash-chip ${
+                      (form.fulfillmentModes || []).includes("pickup")
+                        ? "is-active"
+                        : ""
+                    }`}
+                    onClick={() => toggleFulfillment("pickup")}
+                  >
+                    <Store size={14} />
+                    Mostrador
+                  </button>
+                  <button
+                    type="button"
+                    className={`dash-chip ${
+                      (form.fulfillmentModes || []).includes("delivery")
+                        ? "is-active"
+                        : ""
+                    }`}
+                    onClick={() => toggleFulfillment("delivery")}
+                  >
+                    <Truck size={14} />
+                    Delivery
+                  </button>
+                </div>
+              </label>
+
+              <label className="is-wide">
+                <span>Título del formulario de experiencia</span>
+                <input
+                  value={form.feedbackTitle || ""}
+                  placeholder="Contanos tu experiencia en..."
+                  onChange={(event) =>
+                    setForm({ ...form, feedbackTitle: event.target.value })
+                  }
+                />
+              </label>
             </div>
           </section>
 

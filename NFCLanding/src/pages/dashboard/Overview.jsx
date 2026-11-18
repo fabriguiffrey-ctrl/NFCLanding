@@ -8,12 +8,15 @@ import {
   AtSign,
   MapPin,
   MessageCircle,
+  MessageSquare,
   MousePointerClick,
   Nfc,
   Phone,
+  ShoppingBag,
   Star,
   TrendingUp,
   UtensilsCrossed,
+  Wallet,
 } from "lucide-react";
 
 import { useApp } from "../../store/useApp";
@@ -23,7 +26,9 @@ import {
   getMetrics,
   relativeTime,
   shortDate,
+  startOfDay,
 } from "../../lib/metrics";
+import { formatCurrency, statusLabel } from "../../lib/orders";
 
 const TYPE_ICONS = {
   whatsapp: MessageCircle,
@@ -32,16 +37,38 @@ const TYPE_ICONS = {
   menu: UtensilsCrossed,
   location: MapPin,
   call: Phone,
+  order: ShoppingBag,
+  feedback: MessageSquare,
 };
 
 function Overview() {
-  const { business, points, events } = useApp();
+  const { business, points, events, orders, feedback } = useApp();
   const [days, setDays] = useState(7);
+  const [todayStart] = useState(() => startOfDay(Date.now()));
 
   const metrics = useMemo(
     () => getMetrics(events, points, days),
     [events, points, days]
   );
+
+  const businessOrders = useMemo(
+    () =>
+      orders
+        .filter((order) => order.businessId === business.slug)
+        .sort((a, b) => b.createdAt - a.createdAt),
+    [orders, business.slug]
+  );
+
+  const todayOrders = businessOrders.filter(
+    (order) => order.createdAt >= todayStart
+  );
+  const todaySales = todayOrders
+    .filter((order) => order.status !== "cancelled")
+    .reduce((sum, order) => sum + order.totalCents, 0);
+  const newFeedback = feedback.filter(
+    (item) => item.businessId === business.slug && !item.published
+  ).length;
+  const recentOrders = businessOrders.slice(0, 5);
 
   const recent = useMemo(
     () => events.slice(0, 8).map((event) => ({
@@ -142,7 +169,7 @@ function Overview() {
           </div>
           <span className="dash-kpi__label">Clics</span>
           <strong>{formatNumber(metrics.clicks)}</strong>
-          <small>WhatsApp, redes, menú y más</small>
+          <small>WhatsApp, redes, catálogo y más</small>
         </article>
 
         <article className="dash-kpi">
@@ -157,6 +184,44 @@ function Overview() {
             <em>/{metrics.totalPoints}</em>
           </strong>
           <small>Dispositivos publicados</small>
+        </article>
+      </section>
+
+      <section className="dash-kpis dash-kpis--triple">
+        <article className="dash-kpi">
+          <div className="dash-kpi__top">
+            <span className="dash-kpi__icon dash-kpi__icon--amber">
+              <ShoppingBag size={18} />
+            </span>
+          </div>
+          <span className="dash-kpi__label">Pedidos de hoy</span>
+          <strong>{todayOrders.length}</strong>
+          <small>
+            {businessOrders.filter((order) => order.status === "pending").length}{" "}
+            pendientes
+          </small>
+        </article>
+
+        <article className="dash-kpi">
+          <div className="dash-kpi__top">
+            <span className="dash-kpi__icon dash-kpi__icon--green">
+              <Wallet size={18} />
+            </span>
+          </div>
+          <span className="dash-kpi__label">Vendido hoy</span>
+          <strong>{formatCurrency(todaySales)}</strong>
+          <small>Sin cancelados</small>
+        </article>
+
+        <article className="dash-kpi">
+          <div className="dash-kpi__top">
+            <span className="dash-kpi__icon dash-kpi__icon--blue">
+              <MessageSquare size={18} />
+            </span>
+          </div>
+          <span className="dash-kpi__label">Experiencias nuevas</span>
+          <strong>{newFeedback}</strong>
+          <small>Pendientes de publicar</small>
         </article>
       </section>
 
@@ -302,6 +367,46 @@ function Overview() {
           </div>
         </section>
       </div>
+
+      <section className="dash-card">
+        <div className="dash-card__header">
+          <div>
+            <span>Pedidos</span>
+            <strong>Últimos pedidos</strong>
+          </div>
+          <Link to="/dashboard/pedidos" className="dash-card__link">
+            Ver todos
+          </Link>
+        </div>
+
+        {recentOrders.length === 0 ? (
+          <p className="dash-empty">
+            Todavía no hay pedidos. Cuando un cliente compre, aparecerán acá.
+          </p>
+        ) : (
+          <div className="dash-recent-orders">
+            {recentOrders.map((order) => (
+              <div className="dash-recent-orders__row" key={order.id}>
+                <span className="dash-recent-orders__number">
+                  #{order.number}
+                </span>
+                <div className="dash-recent-orders__info">
+                  <strong>{order.customerName || "Cliente sin nombre"}</strong>
+                  <span>{relativeTime(order.createdAt)}</span>
+                </div>
+                <span
+                  className={`dash-order-status dash-order-status--${order.status}`}
+                >
+                  {statusLabel(order.status)}
+                </span>
+                <strong className="dash-recent-orders__total">
+                  {formatCurrency(order.totalCents)}
+                </strong>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
