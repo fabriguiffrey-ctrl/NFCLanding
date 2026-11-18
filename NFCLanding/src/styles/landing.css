@@ -1909,12 +1909,12 @@ html[data-theme="dark"] .landing {
 
   .lp-float--a {
     top: 4%;
-    right: -2%;
+    right: 0;
   }
 
   .lp-float--b {
     bottom: 6%;
-    left: -2%;
+    left: 0;
   }
 
   .lp-steps,
@@ -1975,11 +1975,11 @@ html[data-theme="dark"] .landing {
   }
 
   .lp-float--a {
-    right: -8%;
+    right: 0;
   }
 
   .lp-float--b {
-    left: -8%;
+    left: 0;
   }
 
   .lp-form {

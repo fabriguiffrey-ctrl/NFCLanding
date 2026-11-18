@@ -106,12 +106,14 @@ function DashboardLayout() {
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                title={item.label}
+                aria-label={item.label}
                 className={({ isActive }) =>
                   `dash__nav-link ${isActive ? "is-active" : ""}`
                 }
               >
                 <Icon size={18} />
-                {item.label}
+                <span className="dash__nav-label">{item.label}</span>
                 {item.badge > 0 && (
                   <span className="dash__nav-badge">{item.badge}</span>
                 )}
