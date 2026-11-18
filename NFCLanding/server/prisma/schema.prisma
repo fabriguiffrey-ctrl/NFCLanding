@@ -49,6 +49,9 @@ model Business {
   menuItems   MenuItem[]
   promos      Promo[]
   events      Event[]
+  site        Site?
+  orders      Order[]
+  feedback    Feedback[]
 
   @@index([ownerId])
   @@index([status])
@@ -67,6 +70,8 @@ model Point {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   events     Event[]
+  orders     Order[]
+  feedback   Feedback[]
 
   @@index([businessId])
   @@index([active])
@@ -147,4 +152,74 @@ model AuditLog {
   @@index([actorId])
   @@index([entity, entityId])
   @@index([createdAt])
+}
+
+model Site {
+  id            String        @id @default(cuid())
+  businessId    String        @unique
+  business      Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  config        String        @default("{}")
+  draft         String        @default("{}")
+  publishStatus String        @default("draft")
+  publishedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  versions      SiteVersion[]
+
+  @@index([publishStatus])
+}
+
+model SiteVersion {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  config    String
+  note      String   @default("")
+  authorId  String?
+  createdAt DateTime @default(now())
+
+  @@index([siteId, createdAt])
+}
+
+model Order {
+  id            String   @id @default(cuid())
+  businessId    String
+  business      Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  pointId       String?
+  point         Point?   @relation(fields: [pointId], references: [id], onDelete: SetNull)
+  number        Int
+  items         String   @default("[]")
+  totalCents    Int      @default(0)
+  fulfillment   String   @default("pickup")
+  status        String   @default("pending")
+  statusMessage String   @default("")
+  customerName  String   @default("")
+  customerPhone String   @default("")
+  address       String   @default("")
+  note          String   @default("")
+  statusHistory String   @default("[]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([businessId, createdAt])
+  @@index([businessId, status])
+  @@index([pointId])
+}
+
+model Feedback {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  pointId    String?
+  point      Point?   @relation(fields: [pointId], references: [id], onDelete: SetNull)
+  name       String   @default("")
+  rating     Int      @default(5)
+  message    String   @default("")
+  published  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([businessId, createdAt])
+  @@index([businessId, published])
+  @@index([pointId])
 }

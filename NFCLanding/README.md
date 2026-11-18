@@ -58,7 +58,7 @@ demo
 
 > El tiempo real funciona entre pestañas del mismo navegador. Para clientes en otros dispositivos hará falta conectar el backend (Fase 3).
 
-## Backend (Fase 1)
+## Backend
 
 El backend vive en `server/` y usa Express 5 + Prisma 7 + SQLite.
 
@@ -81,7 +81,52 @@ Admin: admin@nfc.app / admin123
 Dueño: demo@nfc.app / demo
 ```
 
-> En esta fase el frontend todavía usa `localStorage`. La conexión al API se hace en la Fase 3.
+### API
+
+Todas las rutas protegidas esperan `Authorization: Bearer <token>`.
+
+```text
+POST   /api/auth/login                 → { token, user }
+GET    /api/auth/me
+
+GET    /api/businesses                 (admin: todos; dueño: propios)
+POST   /api/businesses
+GET    /api/businesses/:id
+PATCH  /api/businesses/:id
+DELETE /api/businesses/:id             (solo admin)
+
+GET    /api/businesses/:id/points
+POST   /api/businesses/:id/points
+PATCH  /api/points/:pointId
+DELETE /api/points/:pointId
+
+GET    /api/businesses/:id/site
+PUT    /api/businesses/:id/site        (borrador)
+POST   /api/businesses/:id/site/publish
+GET    /api/businesses/:id/site/versions
+POST   /api/businesses/:id/site/versions/:versionId/restore
+
+GET    /api/businesses/:id/orders
+GET    /api/orders/:orderId
+PATCH  /api/orders/:orderId/status
+
+GET    /api/businesses/:id/feedback
+PATCH  /api/feedback/:feedbackId
+DELETE /api/feedback/:feedbackId
+```
+
+Rutas públicas (sin token):
+
+```text
+GET    /api/public/businesses/:slug
+POST   /api/public/businesses/:slug/events
+POST   /api/public/businesses/:slug/orders
+GET    /api/public/businesses/:slug/orders/:orderId
+POST   /api/public/businesses/:slug/feedback
+GET    /api/public/tags/:code
+```
+
+> El frontend todavía usa `localStorage`. La conexión al API se hace en la Fase 3.
 
 ## Scripts
 
