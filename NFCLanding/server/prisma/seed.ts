@@ -2,9 +2,11 @@ import { hash } from 'bcryptjs'
 
 import { prisma } from '../src/db.js'
 import { env } from '../src/env.js'
+import { createSiteConfig } from '../../src/data/templates.js'
 
 const DAY = 24 * 60 * 60 * 1000
 const DEMO_SLUG = 'cafe-central'
+const CELSIUS_SLUG = 'celsius-instituto'
 
 const POINTS = [
   {
@@ -98,18 +100,121 @@ const PROMOS = [
   },
 ]
 
-type SeedPoint = (typeof POINTS)[number]
+const CELSIUS_POINTS = [
+  {
+    id: 'pt_aula_1',
+    publicId: 'aula-1',
+    name: 'Aula 1',
+    type: 'NFC',
+    location: 'Sede Centro',
+    weight: 3,
+  },
+  {
+    id: 'pt_aula_2',
+    publicId: 'aula-2',
+    name: 'Aula 2',
+    type: 'NFC',
+    location: 'Sede Centro',
+    weight: 3,
+  },
+  {
+    id: 'pt_recepcion_celsius',
+    publicId: 'recepcion-celsius',
+    name: 'Recepción',
+    type: 'QR',
+    location: 'Sede Centro',
+    weight: 2,
+  },
+  {
+    id: 'pt_biblioteca',
+    publicId: 'biblioteca',
+    name: 'Biblioteca',
+    type: 'NFC',
+    location: 'Sede Norte',
+    weight: 2,
+  },
+  {
+    id: 'pt_hall_celsius',
+    publicId: 'hall-celsius',
+    name: 'Hall de entrada',
+    type: 'NFC',
+    location: 'Sede Norte',
+    weight: 2,
+  },
+  {
+    id: 'pt_vitrina_celsius',
+    publicId: 'vitrina-celsius',
+    name: 'Vitrina',
+    type: 'QR',
+    location: 'Frente de la sede',
+    weight: 1,
+    active: false,
+  },
+]
 
-function pickPoint(): SeedPoint {
-  const total = POINTS.reduce((sum, point) => sum + point.weight, 0)
+const CELSIUS_MENU = [
+  {
+    id: 'mi_marketing',
+    name: 'Marketing digital',
+    description: 'Redes, contenido y campañas. 8 semanas.',
+    price: 'Desde $45.000',
+  },
+  {
+    id: 'mi_ux',
+    name: 'Diseño UX/UI',
+    description: 'Investigación, prototipos y portafolio. 12 semanas.',
+    price: 'Desde $68.000',
+  },
+  {
+    id: 'mi_admin',
+    name: 'Administración de empresas',
+    description: 'Gestión, costos y liderazgo. 6 meses.',
+    price: 'Desde $52.000',
+  },
+  {
+    id: 'mi_ingles',
+    name: 'Inglés para el trabajo',
+    description: 'Niveles A1 a B2, presencial u online.',
+    price: 'Desde $28.000',
+  },
+]
+
+const CELSIUS_PROMOS = [
+  {
+    id: 'pr_matricula',
+    title: 'Matrícula sin cargo',
+    detail: 'Inscribiéndote antes del 30 de este mes.',
+  },
+  {
+    id: 'pr_online',
+    title: '10% off en cursos online',
+    detail: 'Para nuevos alumnos.',
+  },
+]
+
+type SeedPoint = {
+  id: string
+  publicId: string
+  name: string
+  type: string
+  location: string
+  weight: number
+  active?: boolean
+}
+
+type SeedMenu = { id: string; name: string; description: string; price: string }
+type SeedPromo = { id: string; title: string; detail: string }
+
+function pickPoint(points: readonly SeedPoint[]): SeedPoint {
+  const total = points.reduce((sum, point) => sum + point.weight, 0)
   let target = Math.random() * total
 
-  for (const point of POINTS) {
+  for (const point of points) {
     target -= point.weight
     if (target <= 0) return point
   }
 
-  return POINTS[0]!
+  return points[0]!
 }
 
 function pickClickType() {
@@ -122,7 +227,7 @@ function pickClickType() {
   return 'call'
 }
 
-function buildEvents(businessId: string) {
+function buildEvents(businessId: string, points: readonly SeedPoint[]) {
   const events: {
     businessId: string
     pointId: string
@@ -142,7 +247,7 @@ function buildEvents(businessId: string) {
     const count = Math.round((18 + Math.random() * 26) * growth)
 
     for (let index = 0; index < count; index += 1) {
-      const point = pickPoint()
+      const point = pickPoint(points)
       const isClick = Math.random() < 0.38
       const ts = new Date(
         Math.round(dayStart + Math.random() * (dayEnd - dayStart))
@@ -160,6 +265,141 @@ function buildEvents(businessId: string) {
   }
 
   return events
+}
+
+async function seedCatalog(
+  business: { id: string },
+  points: readonly SeedPoint[],
+  menu: readonly SeedMenu[],
+  promos: readonly SeedPromo[]
+) {
+  for (const point of points) {
+    await prisma.point.upsert({
+      where: { publicId: point.publicId },
+      update: {
+        businessId: business.id,
+        name: point.name,
+        type: point.type,
+        location: point.location,
+        active: point.active ?? true,
+        overrides: '{"actions":{}}',
+      },
+      create: {
+        id: point.id,
+        businessId: business.id,
+        publicId: point.publicId,
+        name: point.name,
+        type: point.type,
+        location: point.location,
+        active: point.active ?? true,
+        overrides: '{"actions":{}}',
+      },
+    })
+  }
+
+  for (const [index, item] of menu.entries()) {
+    await prisma.menuItem.upsert({
+      where: { id: item.id },
+      update: {
+        businessId: business.id,
+        name: item.name,
+        description: item.description,
+        price: item.price,
+        sortOrder: index,
+        active: true,
+      },
+      create: {
+        id: item.id,
+        businessId: business.id,
+        name: item.name,
+        description: item.description,
+        price: item.price,
+        sortOrder: index,
+        active: true,
+      },
+    })
+  }
+
+  for (const promo of promos) {
+    await prisma.promo.upsert({
+      where: { id: promo.id },
+      update: {
+        businessId: business.id,
+        title: promo.title,
+        detail: promo.detail,
+        active: true,
+      },
+      create: {
+        id: promo.id,
+        businessId: business.id,
+        title: promo.title,
+        detail: promo.detail,
+        active: true,
+      },
+    })
+  }
+
+  const eventCount = await prisma.event.count({
+    where: { businessId: business.id },
+  })
+
+  if (eventCount === 0) {
+    const events = buildEvents(business.id, points)
+    await prisma.event.createMany({ data: events })
+    console.log(`Seeded ${events.length} demo events for ${business.id}.`)
+  } else {
+    console.log(
+      `Skipped events seed for ${business.id} (${eventCount} already exist).`
+    )
+  }
+}
+
+async function seedSite(
+  business: {
+    id: string
+    description: string
+    instagram: string
+    address: string
+    phone: string
+  },
+  templateId: string,
+  authorId: string
+) {
+  const config = JSON.stringify(
+    createSiteConfig(templateId, {
+      description: business.description,
+      instagram: business.instagram,
+      address: business.address,
+      phone: business.phone,
+    })
+  )
+
+  const site = await prisma.site.upsert({
+    where: { businessId: business.id },
+    update: {},
+    create: {
+      businessId: business.id,
+      config,
+      draft: config,
+      publishStatus: 'published',
+      publishedAt: new Date(),
+    },
+  })
+
+  const versionCount = await prisma.siteVersion.count({
+    where: { siteId: site.id },
+  })
+
+  if (versionCount === 0) {
+    await prisma.siteVersion.create({
+      data: {
+        siteId: site.id,
+        config: site.config,
+        note: 'seed inicial',
+        authorId,
+      },
+    })
+  }
 }
 
 async function main() {
@@ -204,6 +444,24 @@ async function main() {
     },
   })
 
+  const celsiusOwner = await prisma.user.upsert({
+    where: { email: env.CELSIUS_EMAIL },
+    update: {
+      name: 'Dueño de Instituto Celsius',
+      role: 'OWNER',
+      status: 'ACTIVE',
+      passwordHash: ownerPasswordHash,
+    },
+    create: {
+      id: 'usr_celsius',
+      email: env.CELSIUS_EMAIL,
+      name: 'Dueño de Instituto Celsius',
+      role: 'OWNER',
+      status: 'ACTIVE',
+      passwordHash: ownerPasswordHash,
+    },
+  })
+
   const business = await prisma.business.upsert({
     where: { slug: DEMO_SLUG },
     update: {
@@ -214,7 +472,13 @@ async function main() {
       description:
         'Café de especialidad, pastelería artesanal y un espacio pensado para quedarte un rato más.',
       logoEmoji: '☕',
-      brandColor: '#7a3dcf',
+      brandColor: '#b4552d',
+      brandDark: '#2a1710',
+      brandAccent: '',
+      commerceEnabled: true,
+      feedbackEnabled: true,
+      fulfillmentModes: '["pickup","delivery"]',
+      feedbackTitle: 'Contanos tu experiencia en Café Central',
       phone: '+54 9 11 5555-1234',
       whatsapp: '5491155551234',
       instagram: 'cafecentral',
@@ -237,7 +501,13 @@ async function main() {
       description:
         'Café de especialidad, pastelería artesanal y un espacio pensado para quedarte un rato más.',
       logoEmoji: '☕',
-      brandColor: '#7a3dcf',
+      brandColor: '#b4552d',
+      brandDark: '#2a1710',
+      brandAccent: '',
+      commerceEnabled: true,
+      feedbackEnabled: true,
+      fulfillmentModes: '["pickup","delivery"]',
+      feedbackTitle: 'Contanos tu experiencia en Café Central',
       phone: '+54 9 11 5555-1234',
       whatsapp: '5491155551234',
       instagram: 'cafecentral',
@@ -252,81 +522,71 @@ async function main() {
     },
   })
 
-  for (const point of POINTS) {
-    await prisma.point.upsert({
-      where: { publicId: point.publicId },
-      update: {
-        businessId: business.id,
-        name: point.name,
-        type: point.type,
-        location: point.location,
-        active: point.active ?? true,
-      },
-      create: {
-        id: point.id,
-        businessId: business.id,
-        publicId: point.publicId,
-        name: point.name,
-        type: point.type,
-        location: point.location,
-        active: point.active ?? true,
-      },
-    })
-  }
-
-  for (const [index, item] of MENU.entries()) {
-    await prisma.menuItem.upsert({
-      where: { id: item.id },
-      update: {
-        businessId: business.id,
-        name: item.name,
-        description: item.description,
-        price: item.price,
-        sortOrder: index,
-        active: true,
-      },
-      create: {
-        id: item.id,
-        businessId: business.id,
-        name: item.name,
-        description: item.description,
-        price: item.price,
-        sortOrder: index,
-        active: true,
-      },
-    })
-  }
-
-  for (const promo of PROMOS) {
-    await prisma.promo.upsert({
-      where: { id: promo.id },
-      update: {
-        businessId: business.id,
-        title: promo.title,
-        detail: promo.detail,
-        active: true,
-      },
-      create: {
-        id: promo.id,
-        businessId: business.id,
-        title: promo.title,
-        detail: promo.detail,
-        active: true,
-      },
-    })
-  }
-
-  const eventCount = await prisma.event.count({
-    where: { businessId: business.id },
+  const celsius = await prisma.business.upsert({
+    where: { slug: CELSIUS_SLUG },
+    update: {
+      ownerId: celsiusOwner.id,
+      name: 'Instituto Celsius',
+      category: 'Instituto de oficios',
+      tagline: 'Formación que cambia tu vida.',
+      description:
+        'Cursos presenciales y online con certificación, acompañamiento docente y salida laboral.',
+      logoEmoji: '🎓',
+      brandColor: '#3d3dc1',
+      brandDark: '#2d2d47',
+      brandAccent: '#00aee7',
+      commerceEnabled: false,
+      feedbackEnabled: true,
+      fulfillmentModes: '["pickup"]',
+      feedbackTitle: 'Contanos tu experiencia en Instituto Celsius',
+      phone: '+54 9 11 5555-9876',
+      whatsapp: '5491155559876',
+      instagram: 'institutocelsius',
+      address: 'Av. Rivadavia 5678, CABA',
+      hours: 'Lun a Vie · 9:00 a 21:00',
+      reviewUrl:
+        'https://www.google.com/maps/search/?api=1&query=instituto+celsius+buenos+aires',
+      mapUrl:
+        'https://www.google.com/maps/search/?api=1&query=instituto+celsius+buenos+aires',
+      plan: 'PRO',
+      status: 'ACTIVE',
+    },
+    create: {
+      id: 'biz_celsius',
+      ownerId: celsiusOwner.id,
+      slug: CELSIUS_SLUG,
+      name: 'Instituto Celsius',
+      category: 'Instituto de oficios',
+      tagline: 'Formación que cambia tu vida.',
+      description:
+        'Cursos presenciales y online con certificación, acompañamiento docente y salida laboral.',
+      logoEmoji: '🎓',
+      brandColor: '#3d3dc1',
+      brandDark: '#2d2d47',
+      brandAccent: '#00aee7',
+      commerceEnabled: false,
+      feedbackEnabled: true,
+      fulfillmentModes: '["pickup"]',
+      feedbackTitle: 'Contanos tu experiencia en Instituto Celsius',
+      phone: '+54 9 11 5555-9876',
+      whatsapp: '5491155559876',
+      instagram: 'institutocelsius',
+      address: 'Av. Rivadavia 5678, CABA',
+      hours: 'Lun a Vie · 9:00 a 21:00',
+      reviewUrl:
+        'https://www.google.com/maps/search/?api=1&query=instituto+celsius+buenos+aires',
+      mapUrl:
+        'https://www.google.com/maps/search/?api=1&query=instituto+celsius+buenos+aires',
+      plan: 'PRO',
+      status: 'ACTIVE',
+    },
   })
 
-  if (eventCount === 0) {
-    const events = buildEvents(business.id)
-    await prisma.event.createMany({ data: events })
-    console.log(`Seeded ${events.length} demo events.`)
-  } else {
-    console.log(`Skipped events seed (${eventCount} already exist).`)
-  }
+  await seedCatalog(business, POINTS, MENU, PROMOS)
+  await seedCatalog(celsius, CELSIUS_POINTS, CELSIUS_MENU, CELSIUS_PROMOS)
+
+  await seedSite(business, 'gastronomia', owner.id)
+  await seedSite(celsius, 'educacion', celsiusOwner.id)
 
   const leadCount = await prisma.lead.count()
 
@@ -366,8 +626,10 @@ async function main() {
 
   console.log('Seed completed.')
   console.log(`Admin: ${admin.email}`)
-  console.log(`Owner: ${owner.email}`)
-  console.log(`Business: ${business.name} (/b/${business.slug})`)
+  console.log(`Owner: ${owner.email} -> ${business.name} (/b/${business.slug})`)
+  console.log(
+    `Owner: ${celsiusOwner.email} -> ${celsius.name} (/b/${celsius.slug})`
+  )
 }
 
 main()

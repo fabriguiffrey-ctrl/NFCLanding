@@ -66,7 +66,7 @@ async function findOrderForUser(req: Request) {
   })
 
   if (!order) return { error: 'not_found' as const }
-  if (req.user?.role !== 'ADMIN' && order.business.ownerId !== req.user?.id) {
+  if (order.business.ownerId !== req.user?.id) {
     return { error: 'forbidden' as const }
   }
 

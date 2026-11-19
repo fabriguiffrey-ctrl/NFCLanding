@@ -21,6 +21,13 @@ const loginLimiter = rateLimit({
 
 export const authRouter = Router()
 
+function businessForUser(userId: string) {
+  return prisma.business.findUnique({
+    where: { ownerId: userId },
+    select: { id: true, slug: true, name: true },
+  })
+}
+
 authRouter.post('/login', loginLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body)
   if (!parsed.success) {
@@ -50,6 +57,8 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
     role: user.role,
   })
 
+  const business = await businessForUser(user.id)
+
   res.json({
     token,
     user: {
@@ -58,9 +67,13 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
       name: user.name,
       role: user.role,
     },
+    business,
   })
 })
 
-authRouter.get('/me', requireAuth, (req, res) => {
-  res.json({ user: req.user })
+authRouter.get('/me', requireAuth, async (req, res) => {
+  const user = req.user
+  const business = user ? await businessForUser(user.id) : null
+
+  res.json({ user, business })
 })

@@ -42,6 +42,11 @@ const DEFAULT_STATUS_MESSAGE =
 
 export const publicRouter = Router()
 
+publicRouter.use((_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store')
+  next()
+})
+
 function parsePriceToCents(price: string) {
   const digits = price.replace(/[^\d]/g, '')
   return digits ? Number.parseInt(digits, 10) * 100 : 0
@@ -88,8 +93,16 @@ publicRouter.get('/public/businesses/:slug', async (req, res) => {
       : null
 
   const { ownerId: _ownerId, ...publicBusiness } = business
+  const points = business.points.map((point) => ({
+    ...point,
+    overrides: JSON.parse(point.overrides) as unknown,
+  }))
 
-  res.json({ business: publicBusiness, site, feedback })
+  res.json({
+    business: { ...publicBusiness, points },
+    site,
+    feedback,
+  })
 })
 
 publicRouter.get('/public/tags/:code', async (req, res) => {

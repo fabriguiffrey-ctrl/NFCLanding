@@ -16,6 +16,7 @@ const envSchema = z.object({
   ADMIN_PASSWORD: z.string().min(6).default('admin123'),
   DEMO_EMAIL: z.email().default('demo@nfc.app'),
   DEMO_PASSWORD: z.string().min(4).default('demo'),
+  CELSIUS_EMAIL: z.email().default('celsius@nfc.app'),
 })
 
 const parsed = envSchema.safeParse(process.env)

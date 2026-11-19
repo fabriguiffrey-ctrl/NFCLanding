@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   Check,
   Copy,
@@ -10,33 +10,22 @@ import {
   Trash2,
 } from "lucide-react";
 
-import { useApp } from "../../store/useApp";
-import { formatNumber } from "../../lib/metrics";
+import { useDashboardData } from "../../store/useDashboardData";
 
 function Points() {
   const {
     business,
     points,
-    events,
     addPoint,
     updatePoint,
     deletePoint,
-  } = useApp();
+  } = useDashboardData();
   const [form, setForm] = useState({
     name: "",
     location: "",
     type: "NFC",
   });
   const [copied, setCopied] = useState(null);
-
-  const usage = useMemo(() => {
-    const map = new Map();
-    events.forEach((event) => {
-      if (!event.pointId) return;
-      map.set(event.pointId, (map.get(event.pointId) || 0) + 1);
-    });
-    return map;
-  }, [events]);
 
   const publicLink = (point) =>
     `${window.location.origin}/t/${point.code}`;
@@ -95,7 +84,6 @@ function Points() {
           <div className="dash-point-list">
             {points.map((point) => {
               const Icon = point.type === "QR" ? QrCode : Nfc;
-              const total = usage.get(point.id) || 0;
 
               return (
                 <article className="dash-point-item" key={point.id}>
@@ -117,7 +105,7 @@ function Points() {
                   </div>
 
                   <div className="dash-point-item__stat">
-                    <strong>{formatNumber(total)}</strong>
+                    <strong>—</strong>
                     <span>interacciones</span>
                   </div>
 

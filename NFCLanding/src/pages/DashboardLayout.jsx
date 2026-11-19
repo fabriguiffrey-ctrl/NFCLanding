@@ -7,38 +7,30 @@ import {
   LogOut,
   MessageSquare,
   Nfc,
-  RefreshCw,
   ShoppingBag,
 } from "lucide-react";
 
-import { useApp } from "../store/useApp";
+import { useAuth } from "../store/useAuth";
+import { useDashboardData } from "../store/useDashboardData";
 
 function DashboardLayout() {
-  const {
-    business,
-    businesses,
-    activeSlug,
-    setActiveBusiness,
-    session,
-    logout,
-    resetDemo,
-    orders,
-    feedback,
-  } = useApp();
+  const { user, logout } = useAuth();
+  const { business, orders, feedback, loading } = useDashboardData();
+
+  if (loading || !business) {
+    return (
+      <div className="dash-page">
+        <p className="dash-empty">Cargando panel…</p>
+      </div>
+    );
+  }
 
   const pendingOrders = orders.filter(
-    (order) => order.businessId === business.slug && order.status === "pending"
+    (order) => order.businessId === business.id && order.status === "pending"
   ).length;
   const pendingFeedback = feedback.filter(
-    (item) => item.businessId === business.slug && !item.published
+    (item) => item.businessId === business.id && !item.published
   ).length;
-
-  const handleReset = () => {
-    const confirmed = window.confirm(
-      "¿Restaurar los datos del demo? Se perderán los cambios que hiciste."
-    );
-    if (confirmed) resetDemo();
-  };
 
   const navItems = [
     { to: "/dashboard", label: "Resumen", icon: LayoutDashboard, end: true },
@@ -66,7 +58,7 @@ function DashboardLayout() {
           <Link to="/" className="dash__logo">
             detoque<span>.</span>
           </Link>
-          <span className="dash__demo-badge">DEMO</span>
+          <span className="dash__demo-badge">PANEL</span>
         </div>
 
         <div className="dash__business">
@@ -77,25 +69,6 @@ function DashboardLayout() {
             <strong>{business.name}</strong>
             <span>Plan {business.plan || "PRO"}</span>
           </div>
-        </div>
-
-        <div className="dash__switcher">
-          <span>Cambiar negocio</span>
-          {businesses.map((item) => (
-            <button
-              key={item.slug}
-              type="button"
-              className={`dash__switch ${
-                item.slug === activeSlug ? "is-active" : ""
-              }`}
-              onClick={() => setActiveBusiness(item.slug)}
-              aria-label={`Cambiar a ${item.name}`}
-              title={item.name}
-            >
-              <span aria-hidden="true">{item.logoEmoji}</span>
-              {item.name}
-            </button>
-          ))}
         </div>
 
         <nav className="dash__nav">
@@ -133,22 +106,13 @@ function DashboardLayout() {
             Ver página pública
           </a>
 
-          <button
-            type="button"
-            className="dash__reset"
-            onClick={handleReset}
-          >
-            <RefreshCw size={14} />
-            Restaurar demo
-          </button>
-
           <div className="dash__user">
             <div className="dash__avatar">
-              {session?.email?.slice(0, 1).toUpperCase() || "N"}
+              {user?.email?.slice(0, 1).toUpperCase() || "N"}
             </div>
             <div>
-              <strong>{session?.name || "Dueño del negocio"}</strong>
-              <span>{session?.email}</span>
+              <strong>{user?.name || "Dueño del negocio"}</strong>
+              <span>{user?.email}</span>
             </div>
           </div>
 

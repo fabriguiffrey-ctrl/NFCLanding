@@ -10,14 +10,14 @@ import {
   Plus,
   Save,
   ShoppingBag,
+  Trash2,
   Sparkles,
   Store,
-  Trash2,
   Truck,
   UtensilsCrossed,
 } from "lucide-react";
 
-import { useApp } from "../../store/useApp";
+import { useDashboardData } from "../../store/useDashboardData";
 
 const FIELDS = [
   { key: "name", label: "Nombre del negocio", placeholder: "Café Central" },
@@ -36,6 +36,21 @@ const FIELDS = [
   { key: "brandColor", label: "Color de marca", type: "color" },
 ];
 
+function normalizeForm(business) {
+  let modes = business.fulfillmentModes;
+  if (typeof modes === "string") {
+    try {
+      modes = JSON.parse(modes);
+    } catch {
+      modes = ["pickup"];
+    }
+  }
+  return {
+    ...business,
+    fulfillmentModes: Array.isArray(modes) && modes.length > 0 ? modes : ["pickup"],
+  };
+}
+
 function Content() {
   const {
     business,
@@ -47,8 +62,10 @@ function Content() {
     addPromo,
     updatePromo,
     deletePromo,
-  } = useApp();
-  const [form, setForm] = useState(business);
+  } = useDashboardData();
+  const [form, setForm] = useState(() => normalizeForm(business));
+  const [menuDraft, setMenuDraft] = useState(business.menu || []);
+  const [promoDraft, setPromoDraft] = useState(business.promos || []);
   const [syncedRevision, setSyncedRevision] = useState(revision);
   const [syncedSlug, setSyncedSlug] = useState(business.slug);
   const [saved, setSaved] = useState(false);
@@ -57,12 +74,16 @@ function Content() {
 
   if (business.slug !== syncedSlug) {
     setSyncedSlug(business.slug);
-    setForm(business);
+    setForm(normalizeForm(business));
+    setMenuDraft(business.menu || []);
+    setPromoDraft(business.promos || []);
   }
 
   if (revision !== syncedRevision) {
     setSyncedRevision(revision);
-    setForm(business);
+    setForm(normalizeForm(business));
+    setMenuDraft(business.menu || []);
+    setPromoDraft(business.promos || []);
   }
 
   const handleSave = (event) => {
@@ -72,17 +93,13 @@ function Content() {
     window.setTimeout(() => setSaved(false), 2200);
   };
 
-  const toggleFulfillment = (mode) => {
-    setForm((current) => {
-      const modes = current.fulfillmentModes || [];
-      const next = modes.includes(mode)
-        ? modes.filter((item) => item !== mode)
-        : [...modes, mode];
-      return {
-        ...current,
-        fulfillmentModes: next.length > 0 ? next : [mode],
-      };
-    });
+  const toggleMode = (mode) => {
+    const current = form.fulfillmentModes || [];
+    const next = current.includes(mode)
+      ? current.filter((item) => item !== mode)
+      : [...current, mode];
+    if (next.length === 0) return;
+    setForm({ ...form, fulfillmentModes: next });
   };
 
   return (
@@ -163,7 +180,7 @@ function Content() {
           </div>
 
           <div className="dash-content-form__footer">
-            <span>Los cambios se guardan solo en este navegador (demo).</span>
+            <span>Los cambios se guardan en tu negocio.</span>
             <button type="submit" className="dash-btn dash-btn--primary">
               <Save size={16} />
               Guardar cambios
@@ -182,8 +199,8 @@ function Content() {
               </div>
               <button
                 type="button"
-                className="dash-btn dash-btn--small"
-                onClick={() => addMenuItem({})}
+                className="dash-btn dash-btn--ghost"
+                onClick={() => addMenuItem({ name: isAcademia ? "Nuevo curso" : "Nuevo producto" })}
               >
                 <Plus size={14} />
                 Agregar
@@ -191,7 +208,7 @@ function Content() {
             </div>
 
             <div className="dash-editor-list">
-              {business.menu.map((item) => (
+              {menuDraft.map((item, index) => (
                 <article className="dash-editor-item" key={item.id}>
                   <span className="dash-editor-item__icon">
                     <MenuIcon size={16} />
@@ -201,16 +218,24 @@ function Content() {
                     <input
                       value={item.name}
                       onChange={(event) =>
-                        updateMenuItem(item.id, { name: event.target.value })
+                        setMenuDraft((current) =>
+                          current.map((entry, i) =>
+                            i === index ? { ...entry, name: event.target.value } : entry
+                          )
+                        )
                       }
                       placeholder={isAcademia ? "Curso" : "Producto"}
                     />
                     <input
                       value={item.description}
                       onChange={(event) =>
-                        updateMenuItem(item.id, {
-                          description: event.target.value,
-                        })
+                        setMenuDraft((current) =>
+                          current.map((entry, i) =>
+                            i === index
+                              ? { ...entry, description: event.target.value }
+                              : entry
+                          )
+                        )
                       }
                       placeholder="Descripción"
                     />
@@ -220,18 +245,30 @@ function Content() {
                     className="dash-editor-item__price"
                     value={item.price}
                     onChange={(event) =>
-                      updateMenuItem(item.id, { price: event.target.value })
+                      setMenuDraft((current) =>
+                        current.map((entry, i) =>
+                          i === index ? { ...entry, price: event.target.value } : entry
+                        )
+                      )
                     }
                     placeholder="$0"
                   />
 
                   <button
                     type="button"
+                    className="dash-icon-btn"
+                    onClick={() => updateMenuItem(item.id, item)}
+                    aria-label="Guardar producto"
+                  >
+                    <Check size={14} />
+                  </button>
+                  <button
+                    type="button"
                     className="dash-icon-btn is-danger"
                     onClick={() => deleteMenuItem(item.id)}
-                    title="Eliminar producto"
+                    aria-label="Eliminar producto"
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={14} />
                   </button>
                 </article>
               ))}
@@ -246,8 +283,8 @@ function Content() {
               </div>
               <button
                 type="button"
-                className="dash-btn dash-btn--small"
-                onClick={() => addPromo({})}
+                className="dash-btn dash-btn--ghost"
+                onClick={() => addPromo({ title: "Nueva promoción" })}
               >
                 <Plus size={14} />
                 Agregar
@@ -255,7 +292,7 @@ function Content() {
             </div>
 
             <div className="dash-editor-list">
-              {business.promos.map((promo) => (
+              {promoDraft.map((promo, index) => (
                 <article className="dash-editor-item" key={promo.id}>
                   <span className="dash-editor-item__icon">
                     <Sparkles size={16} />
@@ -265,14 +302,22 @@ function Content() {
                     <input
                       value={promo.title}
                       onChange={(event) =>
-                        updatePromo(promo.id, { title: event.target.value })
+                        setPromoDraft((current) =>
+                          current.map((entry, i) =>
+                            i === index ? { ...entry, title: event.target.value } : entry
+                          )
+                        )
                       }
                       placeholder="Título"
                     />
                     <input
                       value={promo.detail}
                       onChange={(event) =>
-                        updatePromo(promo.id, { detail: event.target.value })
+                        setPromoDraft((current) =>
+                          current.map((entry, i) =>
+                            i === index ? { ...entry, detail: event.target.value } : entry
+                          )
+                        )
                       }
                       placeholder="Detalle"
                     />
@@ -280,11 +325,19 @@ function Content() {
 
                   <button
                     type="button"
+                    className="dash-icon-btn"
+                    onClick={() => updatePromo(promo.id, promo)}
+                    aria-label="Guardar promoción"
+                  >
+                    <Check size={14} />
+                  </button>
+                  <button
+                    type="button"
                     className="dash-icon-btn is-danger"
                     onClick={() => deletePromo(promo.id)}
-                    title="Eliminar promoción"
+                    aria-label="Eliminar promoción"
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={14} />
                   </button>
                 </article>
               ))}
@@ -297,6 +350,7 @@ function Content() {
                 <span>Venta y pedidos</span>
                 <strong>Configuración de la página</strong>
               </div>
+              <span className="dash-saved">Se guarda con "Guardar cambios"</span>
             </div>
 
             <div className="dash-toggle-list">
@@ -316,10 +370,7 @@ function Content() {
                     form.commerceEnabled ? "is-on" : ""
                   }`}
                   onClick={() =>
-                    setForm({
-                      ...form,
-                      commerceEnabled: !form.commerceEnabled,
-                    })
+                    setForm({ ...form, commerceEnabled: !form.commerceEnabled })
                   }
                   aria-pressed={Boolean(form.commerceEnabled)}
                 >
@@ -341,10 +392,7 @@ function Content() {
                     form.feedbackEnabled ? "is-on" : ""
                   }`}
                   onClick={() =>
-                    setForm({
-                      ...form,
-                      feedbackEnabled: !form.feedbackEnabled,
-                    })
+                    setForm({ ...form, feedbackEnabled: !form.feedbackEnabled })
                   }
                   aria-pressed={Boolean(form.feedbackEnabled)}
                 >
@@ -364,7 +412,7 @@ function Content() {
                         ? "is-active"
                         : ""
                     }`}
-                    onClick={() => toggleFulfillment("pickup")}
+                    onClick={() => toggleMode("pickup")}
                   >
                     <Store size={14} />
                     Mostrador
@@ -376,7 +424,7 @@ function Content() {
                         ? "is-active"
                         : ""
                     }`}
-                    onClick={() => toggleFulfillment("delivery")}
+                    onClick={() => toggleMode("delivery")}
                   >
                     <Truck size={14} />
                     Delivery

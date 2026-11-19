@@ -14,7 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import { useApp } from "../../store/useApp";
+import { useDashboardData } from "../../store/useDashboardData";
 import { SITE_TEMPLATES } from "../../data/templates";
 
 const SECTION_FIELDS = [
@@ -106,13 +106,14 @@ function Site() {
     revertSiteVersion,
     resetSiteDraft,
     updatePointOverride,
-  } = useApp();
+  } = useDashboardData();
 
   const [saved, setSaved] = useState(false);
   const [publishNote, setPublishNote] = useState("");
   const [overridePointId, setOverridePointId] = useState(
     () => points[0]?.id || ""
   );
+  const [overrideEdits, setOverrideEdits] = useState({});
 
   const draft = business.siteDraft || business.site;
   const sections = draft.sections;
@@ -430,13 +431,29 @@ function Site() {
                 </label>
 
                 <p className="dash-hint">
-                  Personalizá el texto de los botones cuando el cliente toca
-                  este punto. Dejá un campo vacío para heredar el texto general.
+                  Personalizá la visibilidad y el texto de cada botón para el
+                  punto elegido. Los cambios se aplican al instante.
                 </p>
 
                 <div className="dash-editor-list">
                   {draft.actions.map((action) => {
-                    const override = overrides[action.type] || {};
+                    const editKey = `${selectedPointId}:${action.type}`;
+                    const override = {
+                      ...(overrides[action.type] || {}),
+                      ...(overrideEdits[editKey] || {}),
+                    };
+                    const saveOverride = () => {
+                      updatePointOverride(selectedPointId, action.type, {
+                        label: override.label || "",
+                        hint: override.hint || "",
+                        visible: override.visible !== false,
+                      });
+                      setOverrideEdits((current) => {
+                        const next = { ...current };
+                        delete next[editKey];
+                        return next;
+                      });
+                    };
                     return (
                       <article
                         className="dash-editor-item"
@@ -447,14 +464,11 @@ function Site() {
                           className={`dash-switch ${
                             override.visible !== false ? "is-on" : ""
                           }`}
-                          onClick={() => {
-                            updatePointOverride(
-                              selectedPointId,
-                              action.type,
-                              { visible: override.visible === false }
-                            );
-                            markSaved();
-                          }}
+                          onClick={() =>
+                            updatePointOverride(selectedPointId, action.type, {
+                              visible: override.visible === false,
+                            })
+                          }
                           aria-pressed={override.visible !== false}
                           title={
                             override.visible === false
@@ -469,11 +483,13 @@ function Site() {
                           <input
                             value={override.label || ""}
                             onChange={(event) =>
-                              updatePointOverride(
-                                selectedPointId,
-                                action.type,
-                                { label: event.target.value }
-                              )
+                              setOverrideEdits((current) => ({
+                                ...current,
+                                [editKey]: {
+                                  ...(current[editKey] || {}),
+                                  label: event.target.value,
+                                },
+                              }))
                             }
                             placeholder={
                               action.label || `Texto de ${action.type}`
@@ -482,17 +498,27 @@ function Site() {
                           <input
                             value={override.hint || ""}
                             onChange={(event) =>
-                              updatePointOverride(
-                                selectedPointId,
-                                action.type,
-                                { hint: event.target.value }
-                              )
+                              setOverrideEdits((current) => ({
+                                ...current,
+                                [editKey]: {
+                                  ...(current[editKey] || {}),
+                                  hint: event.target.value,
+                                },
+                              }))
                             }
                             placeholder={action.hint || "Texto secundario"}
                           />
-                        </div>
 
-                        <span className="dash-action-type">{action.type}</span>
+                          <button
+                            type="button"
+                            className="dash-icon-btn"
+                            onClick={saveOverride}
+                            aria-label="Guardar botón en este punto"
+                          >
+                            <Check size={14} />
+                          </button>
+                          <span className="dash-action-type">{action.type}</span>
+                        </div>
                       </article>
                     );
                   })}

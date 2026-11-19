@@ -46,7 +46,7 @@ async function findFeedbackForUser(req: Request) {
   })
 
   if (!feedback) return { error: 'not_found' as const }
-  if (req.user?.role !== 'ADMIN' && feedback.business.ownerId !== req.user?.id) {
+  if (feedback.business.ownerId !== req.user?.id) {
     return { error: 'forbidden' as const }
   }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   AtSign,
@@ -20,9 +20,15 @@ import {
 import CartSheet from "../components/public/CartSheet";
 import FeedbackForm from "../components/public/FeedbackForm";
 import OrderTracker from "../components/public/OrderTracker";
-import { useApp } from "../store/useApp";
 import { getTemplate } from "../data/templates";
 import { feedbackPrompt } from "../lib/feedback";
+import {
+  addFeedback,
+  getBusinessPage,
+  getOrder,
+  placeOrder,
+  trackEvent,
+} from "../lib/publicApi";
 import {
   cartTotalCents,
   emptyCart,
@@ -37,73 +43,130 @@ import {
 
 function BusinessView({ slug }) {
   const [searchParams] = useSearchParams();
-  const {
-    getBusinessData,
-    recordEvent,
-    orders,
-    feedback,
-    placeOrder,
-    addFeedback,
-  } = useApp();
-  const { business, points } = getBusinessData(slug);
-  const pointId = searchParams.get("p");
-  const point = points.find(
-    (item) => item.id === pointId || item.code === pointId
-  );
-  const viewed = useRef(false);
-  const site = business?.site;
-  const sections = site?.sections || {};
-  const template = getTemplate(site?.template || business?.siteTemplate);
-  const isSectionVisible = (key) => sections[key]?.visible !== false;
-
-  const fulfillmentModes =
-    business?.fulfillmentModes?.length > 0
-      ? business.fulfillmentModes
-      : ["pickup"];
+  const code = searchParams.get("p");
+  const [page, setPage] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [cart, setCart] = useState(() => loadCart(slug));
   const [lastOrderId, setLastOrderId] = useState(() => loadLastOrderId(slug));
+  const [lastOrder, setLastOrder] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
-  const [fulfillment, setFulfillment] = useState(() => fulfillmentModes[0]);
+  const [fulfillment, setFulfillment] = useState("pickup");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [placing, setPlacing] = useState(false);
+  const viewed = useRef(false);
 
   useEffect(() => {
-    if (viewed.current || !business) return;
+    const controller = new AbortController();
+
+    getBusinessPage(slug, { point: code, signal: controller.signal })
+      .then((data) => {
+        setPage(data);
+        setLoadError(false);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setPage(null);
+        setLoadError(true);
+        setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [slug, code]);
+
+  const business = page?.business || null;
+  const points = business?.points || [];
+  const menu = page?.menu || [];
+  const promos = page?.promos || [];
+  const site = business?.config;
+  const sections = site?.sections || {};
+  const template = getTemplate(site?.template || business?.siteTemplate);
+  const point = code
+    ? points.find(
+        (item) =>
+          item.id === code || item.publicId === code || item.code === code
+      )
+    : null;
+  const fulfillmentModes =
+    business?.fulfillmentModes?.length > 0
+      ? business.fulfillmentModes
+      : ["pickup"];
+  const activeFulfillment = fulfillmentModes.includes(fulfillment)
+    ? fulfillment
+    : fulfillmentModes[0];
+  const isSectionVisible = (key) => sections[key]?.visible !== false;
+
+  const track = useCallback(
+    (type, extra = {}) => {
+      if (!business?.slug) return;
+      const payload = { type, source: point ? "nfc" : "direct", ...extra };
+      if (point?.id) payload.pointId = point.id;
+      trackEvent(business.slug, payload);
+    },
+    [business, point]
+  );
+
+  useEffect(() => {
+    if (!business || viewed.current) return;
     viewed.current = true;
-    recordEvent(business.slug, point?.id || null, "view", {
-      source: point ? "nfc" : "direct",
-    });
-  }, [business, point, recordEvent]);
+    track("view", { source: point ? "nfc" : "direct" });
+  }, [business, point, track]);
 
   useEffect(() => {
     saveCart(slug, cart);
   }, [slug, cart]);
 
-  const activeFulfillment = fulfillmentModes.includes(fulfillment)
-    ? fulfillment
-    : fulfillmentModes[0];
+  useEffect(() => {
+    if (!slug || !lastOrderId) return undefined;
 
-  const lines = resolveCartLines(cart, business?.menu || []);
+    const active = { current: true };
+    const load = () =>
+      getOrder(slug, lastOrderId)
+        .then((order) => {
+          if (active.current) setLastOrder(order);
+        })
+        .catch(() => {
+          if (active.current) setLastOrder(null);
+        });
 
+    load();
+    const timer = window.setInterval(load, 5000);
+    return () => {
+      active.current = false;
+      window.clearInterval(timer);
+    };
+  }, [slug, lastOrderId]);
+
+  const lines = resolveCartLines(cart, menu);
   const totalCents = cartTotalCents(lines);
   const totalUnits = lines.reduce((sum, line) => sum + line.qty, 0);
-
-  const lastOrder =
-    orders.find((order) => order.id === lastOrderId) || null;
-
-  const testimonials = feedback
-    .filter((item) => item.businessId === business?.slug && item.published)
-    .sort((a, b) => b.createdAt - a.createdAt)
+  const testimonials = (page?.feedback || [])
+    .slice()
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 6);
+
+  if (loading) {
+    return (
+      <div className="biz-empty">
+        <h1>Cargando...</h1>
+      </div>
+    );
+  }
 
   if (!business) {
     return (
       <div className="biz-empty">
         <h1>Negocio no encontrado</h1>
-        <p>El enlace que abriste no corresponde a ningún negocio del demo.</p>
+        <p>
+          {loadError
+            ? "No pudimos cargar esta página. Intentá de nuevo más tarde."
+            : "El enlace que abriste no corresponde a ningún negocio."}
+        </p>
         <Link to="/" className="biz-empty__link">
           Volver al inicio
         </Link>
@@ -114,7 +177,6 @@ function BusinessView({ slug }) {
   const commerceEnabled = business.commerceEnabled !== false;
   const feedbackEnabled = business.feedbackEnabled !== false;
   const hideBrand = site?.hideBrand && business.plan !== "START";
-  const track = (type) => recordEvent(business.slug, point?.id || null, type);
   const MenuIcon = template.theme === "academia" ? GraduationCap : UtensilsCrossed;
 
   const qtyFor = (menuItemId) =>
@@ -162,8 +224,8 @@ function BusinessView({ slug }) {
     }));
   };
 
-  const handleConfirm = () => {
-    if (lines.length === 0) return;
+  const handleConfirm = async () => {
+    if (lines.length === 0 || placing) return;
 
     if (activeFulfillment === "delivery") {
       if (!customerName.trim()) {
@@ -176,35 +238,41 @@ function BusinessView({ slug }) {
       }
     }
 
-    const order = placeOrder({
-      businessId: business.slug,
-      pointId: point?.id || cart.pointId || null,
-      items: cart.items,
-      fulfillment: activeFulfillment,
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
-      address: address.trim(),
-      note: note.trim(),
-    });
-
-    if (!order) {
-      setError("No pudimos registrar el pedido. Probá de nuevo.");
-      return;
-    }
-
-    saveLastOrderId(business.slug, order.id);
-    setLastOrderId(order.id);
-    setCart(emptyCart());
-    setCartOpen(false);
+    setPlacing(true);
     setError("");
-    setCustomerName("");
-    setCustomerPhone("");
-    setAddress("");
-    setNote("");
+
+    try {
+      const pointId = point?.id || cart.pointId;
+      const order = await placeOrder(business.slug, {
+        ...(pointId ? { pointId } : {}),
+        items: cart.items,
+        fulfillment: activeFulfillment,
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        address: address.trim(),
+        note: note.trim(),
+      });
+
+      saveLastOrderId(business.slug, order.id);
+      setLastOrderId(order.id);
+      setLastOrder(order);
+      setCart(emptyCart());
+      setCartOpen(false);
+      setCustomerName("");
+      setCustomerPhone("");
+      setAddress("");
+      setNote("");
+      track("order");
+    } catch {
+      setError("No pudimos registrar el pedido. Probá de nuevo.");
+    } finally {
+      setPlacing(false);
+    }
   };
 
   const dismissTracker = () => {
     setLastOrderId(null);
+    setLastOrder(null);
     try {
       window.localStorage.removeItem(lastOrderKey(business.slug));
     } catch {
@@ -359,7 +427,7 @@ function BusinessView({ slug }) {
               </section>
             )}
 
-            {isSectionVisible("promos") && business.promos.length > 0 && (
+            {isSectionVisible("promos") && promos.length > 0 && (
               <section className="biz__section">
                 <div className="biz__section-title">
                   <Sparkles size={18} />
@@ -367,7 +435,7 @@ function BusinessView({ slug }) {
                 </div>
 
                 <div className="biz__promos">
-                  {business.promos.map((promo) => (
+                  {promos.map((promo) => (
                     <article className="biz-promo" key={promo.id}>
                       <strong>{promo.title}</strong>
                       <span>{promo.detail}</span>
@@ -385,7 +453,7 @@ function BusinessView({ slug }) {
                 </div>
 
                 <div className="biz__menu">
-                  {business.menu.map((item) => {
+                  {menu.map((item) => {
                   const qty = qtyFor(item.id);
                   return (
                     <article className="biz-menu-item" key={item.id}>
@@ -470,8 +538,12 @@ function BusinessView({ slug }) {
                 <FeedbackForm
                   title={feedbackPrompt(business)}
                   onSubmit={(payload) => {
-                    addFeedback({ businessId: business.slug, ...payload });
-                    track("feedback");
+                    addFeedback(business.slug, {
+                      ...payload,
+                      ...(point?.id ? { pointId: point.id } : {}),
+                    })
+                      .then(() => track("feedback"))
+                      .catch(() => {});
                   }}
                 />
               </div>

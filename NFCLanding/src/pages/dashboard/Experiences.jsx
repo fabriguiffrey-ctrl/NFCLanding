@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { MessageSquare, Star, Trash2 } from "lucide-react";
 
-import { useApp } from "../../store/useApp";
+import { useDashboardData } from "../../store/useDashboardData";
 import { averageRating } from "../../lib/feedback";
 import { relativeTime } from "../../lib/metrics";
 
@@ -27,15 +27,15 @@ function Stars({ rating }) {
 
 function Experiences() {
   const { business, feedback, toggleFeedbackPublished, deleteFeedback } =
-    useApp();
+    useDashboardData();
   const [filter, setFilter] = useState("all");
 
   const businessFeedback = useMemo(
     () =>
       feedback
-        .filter((item) => item.businessId === business.slug)
+        .filter((item) => item.businessId === business.id)
         .sort((a, b) => b.createdAt - a.createdAt),
-    [feedback, business.slug]
+    [feedback, business.id]
   );
 
   const filtered = businessFeedback.filter((item) => {

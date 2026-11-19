@@ -19,10 +19,9 @@ import {
   Wallet,
 } from "lucide-react";
 
-import { useApp } from "../../store/useApp";
+import { useDashboardData } from "../../store/useDashboardData";
 import {
   eventLabel,
-  formatNumber,
   getMetrics,
   relativeTime,
   shortDate,
@@ -42,7 +41,7 @@ const TYPE_ICONS = {
 };
 
 function Overview() {
-  const { business, points, events, orders, feedback } = useApp();
+  const { business, points, events, orders, feedback } = useDashboardData();
   const [days, setDays] = useState(7);
   const [todayStart] = useState(() => startOfDay(Date.now()));
 
@@ -54,9 +53,9 @@ function Overview() {
   const businessOrders = useMemo(
     () =>
       orders
-        .filter((order) => order.businessId === business.slug)
+        .filter((order) => order.businessId === business.id)
         .sort((a, b) => b.createdAt - a.createdAt),
-    [orders, business.slug]
+    [orders, business.id]
   );
 
   const todayOrders = businessOrders.filter(
@@ -66,7 +65,7 @@ function Overview() {
     .filter((order) => order.status !== "cancelled")
     .reduce((sum, order) => sum + order.totalCents, 0);
   const newFeedback = feedback.filter(
-    (item) => item.businessId === business.slug && !item.published
+    (item) => item.businessId === business.id && !item.published
   ).length;
   const recentOrders = businessOrders.slice(0, 5);
 
@@ -146,8 +145,8 @@ function Overview() {
             )}
           </div>
           <span className="dash-kpi__label">Interacciones</span>
-          <strong>{formatNumber(metrics.total)}</strong>
-          <small>vs. período anterior</small>
+          <strong>—</strong>
+          <small>Disponible al activar el seguimiento</small>
         </article>
 
         <article className="dash-kpi">
@@ -157,7 +156,7 @@ function Overview() {
             </span>
           </div>
           <span className="dash-kpi__label">Visitas</span>
-          <strong>{formatNumber(metrics.views)}</strong>
+          <strong>—</strong>
           <small>Aperturas de la página</small>
         </article>
 
@@ -168,7 +167,7 @@ function Overview() {
             </span>
           </div>
           <span className="dash-kpi__label">Clics</span>
-          <strong>{formatNumber(metrics.clicks)}</strong>
+          <strong>—</strong>
           <small>WhatsApp, redes, catálogo y más</small>
         </article>
 
@@ -237,28 +236,35 @@ function Overview() {
             </span>
           </div>
 
-          <div className="dash-chart">
-            <div className="dash-chart__bars">
-              {metrics.series.map((day) => (
-                <div className="dash-chart__bar" key={day.key}>
-                  <span
-                    style={{ height: `${(day.total / maxDay) * 100}%` }}
-                    title={`${shortDate(day.date)} · ${day.total} interacciones`}
-                  />
-                </div>
-              ))}
-            </div>
+          {metrics.total === 0 ? (
+            <p className="dash-empty">
+              Las métricas de interacciones estarán disponibles al conectar el
+              seguimiento de eventos.
+            </p>
+          ) : (
+            <div className="dash-chart">
+              <div className="dash-chart__bars">
+                {metrics.series.map((day) => (
+                  <div className="dash-chart__bar" key={day.key}>
+                    <span
+                      style={{ height: `${(day.total / maxDay) * 100}%` }}
+                      title={`${shortDate(day.date)} · ${day.total} interacciones`}
+                    />
+                  </div>
+                ))}
+              </div>
 
-            <div className="dash-chart__axis">
-              <span>{shortDate(firstDay.date)}</span>
-              <span>
-                {shortDate(
-                  metrics.series[Math.floor(metrics.series.length / 2)].date
-                )}
-              </span>
-              <span>{shortDate(lastDay.date)}</span>
+              <div className="dash-chart__axis">
+                <span>{shortDate(firstDay.date)}</span>
+                <span>
+                  {shortDate(
+                    metrics.series[Math.floor(metrics.series.length / 2)].date
+                  )}
+                </span>
+                <span>{shortDate(lastDay.date)}</span>
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
         <section className="dash-card dash-card--breakdown">

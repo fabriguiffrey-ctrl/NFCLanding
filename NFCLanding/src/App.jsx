@@ -1,15 +1,17 @@
 import { useEffect } from "react";
 import {
   BrowserRouter,
-  Navigate,
   Route,
   Routes,
   useLocation,
+  useNavigate,
   useParams,
 } from "react-router-dom";
 
 import { AppProvider } from "./store/AppStore";
-import { useApp } from "./store/useApp";
+import { AuthProvider } from "./store/AuthStore";
+import { DashboardDataProvider } from "./store/DashboardDataStore";
+import { getTag } from "./lib/publicApi";
 import RequireAuth from "./components/RequireAuth";
 import Landing from "./pages/Landing";
 import BusinessPage from "./pages/BusinessPage";
@@ -34,46 +36,67 @@ function ScrollToTop() {
 
 function TagRedirect() {
   const { code } = useParams();
-  const { allPoints } = useApp();
-  const point = allPoints.find((item) => item.code === code);
+  const navigate = useNavigate();
 
-  if (!point) return <Navigate to="/" replace />;
+  useEffect(() => {
+    let cancelled = false;
+
+    getTag(code)
+      .then((data) => {
+        if (!cancelled) {
+          navigate(`/b/${data.slug}?p=${data.pointId}`, { replace: true });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) navigate("/", { replace: true });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [code, navigate]);
 
   return (
-    <Navigate to={`/b/${point.businessId}?p=${point.id}`} replace />
+    <div className="biz-empty">
+      <h1>Leyendo tag...</h1>
+    </div>
   );
 }
 
 function App() {
   return (
     <AppProvider>
-      <BrowserRouter>
-        <ScrollToTop />
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/b/:slug" element={<BusinessPage />} />
-          <Route path="/t/:code" element={<TagRedirect />} />
-          <Route path="/login" element={<Login />} />
+      <AuthProvider>
+        <BrowserRouter>
+          <ScrollToTop />
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/b/:slug" element={<BusinessPage />} />
+            <Route path="/t/:code" element={<TagRedirect />} />
+            <Route path="/login" element={<Login />} />
 
-          <Route
-            path="/dashboard"
-            element={
-              <RequireAuth>
-                <DashboardLayout />
-              </RequireAuth>
-            }
-          >
-            <Route index element={<Overview />} />
-            <Route path="pedidos" element={<Orders />} />
-            <Route path="experiencias" element={<Experiences />} />
-            <Route path="puntos" element={<Points />} />
-            <Route path="sitio" element={<Site />} />
-            <Route path="contenido" element={<Content />} />
-          </Route>
+            <Route
+              path="/dashboard"
+              element={
+                <RequireAuth>
+                  <DashboardDataProvider>
+                    <DashboardLayout />
+                  </DashboardDataProvider>
+                </RequireAuth>
+              }
+            >
+              <Route index element={<Overview />} />
+              <Route path="pedidos" element={<Orders />} />
+              <Route path="experiencias" element={<Experiences />} />
+              <Route path="puntos" element={<Points />} />
+              <Route path="sitio" element={<Site />} />
+              <Route path="contenido" element={<Content />} />
+            </Route>
 
-          <Route path="*" element={<Landing />} />
-        </Routes>
-      </BrowserRouter>
+            <Route path="*" element={<Landing />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
     </AppProvider>
   );
 }

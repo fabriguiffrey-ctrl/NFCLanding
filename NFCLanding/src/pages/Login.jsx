@@ -11,26 +11,43 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import { DEMO_EMAIL, DEMO_PASSWORD } from "../data/seed";
-import { useApp } from "../store/useApp";
+import { useAuth } from "../store/useAuth";
+
+const DEMO_EMAIL = "demo@nfc.app";
+const DEMO_PASSWORD = "demo";
+const CELSIUS_EMAIL = "celsius@nfc.app";
 
 function Login() {
-  const { session, login } = useApp();
+  const { token, login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState(DEMO_EMAIL);
   const [password, setPassword] = useState(DEMO_PASSWORD);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  if (session) return <Navigate to="/dashboard" replace />;
+  if (token) return <Navigate to="/dashboard" replace />;
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     if (!email.trim() || !password.trim()) {
-      setError("Completá email y contraseña para entrar al demo.");
+      setError("Completá email y contraseña para entrar.");
       return;
     }
-    login(email.trim());
-    navigate("/dashboard", { replace: true });
+
+    setSubmitting(true);
+    setError("");
+    try {
+      await login(email.trim(), password);
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      setError(
+        err?.status === 401
+          ? "Email o contraseña incorrectos."
+          : "No pudimos iniciar sesión. Intentá de nuevo."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -74,8 +91,8 @@ function Login() {
         <div className="auth__note">
           <Sparkles size={16} />
           <span>
-            Demo sin backend: los datos se guardan en este navegador. Podés
-            usar cualquier email y contraseña.
+            Acceso real al panel. Cada cuenta ve únicamente el negocio que le
+            pertenece.
           </span>
         </div>
       </div>
@@ -119,14 +136,15 @@ function Login() {
 
           {error && <p className="auth__error">{error}</p>}
 
-          <button type="submit" className="auth__submit">
-            Entrar al dashboard
+          <button type="submit" className="auth__submit" disabled={submitting}>
+            {submitting ? "Ingresando…" : "Entrar al dashboard"}
             <ArrowRight size={18} />
           </button>
 
           <div className="auth__demo">
-            <span>Credenciales del demo</span>
+            <span>Cuentas de prueba</span>
             <strong>{DEMO_EMAIL}</strong>
+            <strong>{CELSIUS_EMAIL}</strong>
             <strong>{DEMO_PASSWORD}</strong>
           </div>
         </form>

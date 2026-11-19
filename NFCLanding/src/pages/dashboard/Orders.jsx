@@ -8,7 +8,7 @@ import {
   Truck,
 } from "lucide-react";
 
-import { useApp } from "../../store/useApp";
+import { useDashboardData } from "../../store/useDashboardData";
 import { relativeTime, startOfDay } from "../../lib/metrics";
 import {
   FULFILLMENT_MODE,
@@ -155,7 +155,7 @@ function OrderCard({ order, pointName, onStatus }) {
 }
 
 function Orders() {
-  const { business, points, orders, updateOrderStatus } = useApp();
+  const { business, points, orders, updateOrderStatus } = useDashboardData();
   const [statusFilter, setStatusFilter] = useState("all");
   const [modeFilter, setModeFilter] = useState("all");
   const [todayStart] = useState(() => startOfDay(Date.now()));
@@ -163,9 +163,9 @@ function Orders() {
   const businessOrders = useMemo(
     () =>
       orders
-        .filter((order) => order.businessId === business.slug)
+        .filter((order) => order.businessId === business.id)
         .sort((a, b) => b.createdAt - a.createdAt),
-    [orders, business.slug]
+    [orders, business.id]
   );
 
   const filtered = useMemo(

@@ -24,34 +24,40 @@ model User {
 }
 
 model Business {
-  id          String     @id @default(cuid())
-  ownerId     String
-  owner       User       @relation("BusinessOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  slug        String     @unique
-  name        String
-  category    String     @default("")
-  tagline     String     @default("")
-  description String     @default("")
-  logoEmoji   String     @default("🏪")
-  brandColor  String     @default("#4d5bd3")
-  phone       String     @default("")
-  whatsapp    String     @default("")
-  instagram   String     @default("")
-  address     String     @default("")
-  hours       String     @default("")
-  reviewUrl   String     @default("")
-  mapUrl      String     @default("")
-  plan        String     @default("FREE")
-  status      String     @default("ACTIVE")
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  points      Point[]
-  menuItems   MenuItem[]
-  promos      Promo[]
-  events      Event[]
-  site        Site?
-  orders      Order[]
-  feedback    Feedback[]
+  id               String     @id @default(cuid())
+  ownerId          String     @unique
+  owner            User       @relation("BusinessOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  slug             String     @unique
+  name             String
+  category         String     @default("")
+  tagline          String     @default("")
+  description      String     @default("")
+  logoEmoji        String     @default("🏪")
+  brandColor       String     @default("#4d5bd3")
+  brandDark        String     @default("#2a1710")
+  brandAccent      String     @default("")
+  commerceEnabled  Boolean    @default(true)
+  feedbackEnabled  Boolean    @default(true)
+  fulfillmentModes String     @default("[\"pickup\"]")
+  feedbackTitle    String     @default("")
+  phone            String     @default("")
+  whatsapp         String     @default("")
+  instagram        String     @default("")
+  address          String     @default("")
+  hours            String     @default("")
+  reviewUrl        String     @default("")
+  mapUrl           String     @default("")
+  plan             String     @default("FREE")
+  status           String     @default("ACTIVE")
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  points           Point[]
+  menuItems        MenuItem[]
+  promos           Promo[]
+  events           Event[]
+  site             Site?
+  orders           Order[]
+  feedback         Feedback[]
 
   @@index([ownerId])
   @@index([status])
@@ -59,16 +65,17 @@ model Business {
 }
 
 model Point {
-  id         String   @id @default(cuid())
+  id         String     @id @default(cuid())
   businessId String
-  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  publicId   String   @unique
+  business   Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  publicId   String     @unique
   name       String
-  type       String   @default("NFC")
-  location   String   @default("")
-  active     Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  type       String     @default("NFC")
+  location   String     @default("")
+  active     Boolean    @default(true)
+  overrides  String     @default("{\"actions\":{}}")
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
   events     Event[]
   orders     Order[]
   feedback   Feedback[]
@@ -106,17 +113,17 @@ model Promo {
 }
 
 model Event {
-  id         String    @id @default(cuid())
+  id         String   @id @default(cuid())
   businessId String
-  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
   pointId    String?
-  point      Point?    @relation(fields: [pointId], references: [id], onDelete: SetNull)
+  point      Point?   @relation(fields: [pointId], references: [id], onDelete: SetNull)
   type       String
-  source     String    @default("direct")
-  device     String    @default("unknown")
+  source     String   @default("direct")
+  device     String   @default("unknown")
   ipHash     String?
   meta       String?
-  ts         DateTime  @default(now())
+  ts         DateTime @default(now())
 
   @@index([businessId, ts])
   @@index([pointId, ts])

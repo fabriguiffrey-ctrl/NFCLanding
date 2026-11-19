@@ -68,7 +68,7 @@ export async function loadBusiness(
     return
   }
 
-  if (req.user?.role !== 'ADMIN' && business.ownerId !== req.user?.id) {
+  if (business.ownerId !== req.user?.id) {
     res.status(403).json({ error: 'Insufficient permissions' })
     return
   }

@@ -17,6 +17,16 @@ const businessFields = {
   description: z.string().trim().default(''),
   logoEmoji: z.string().trim().default('🏪'),
   brandColor: z.string().trim().default('#4d5bd3'),
+  brandDark: z.string().trim().default('#2a1710'),
+  brandAccent: z.string().trim().default(''),
+  commerceEnabled: z.boolean().default(true),
+  feedbackEnabled: z.boolean().default(true),
+  fulfillmentModes: z
+    .array(z.enum(['pickup', 'delivery']))
+    .min(1)
+    .default(['pickup'])
+    .transform((modes) => JSON.stringify(modes)),
+  feedbackTitle: z.string().trim().default(''),
   phone: z.string().trim().default(''),
   whatsapp: z.string().trim().default(''),
   instagram: z.string().trim().default(''),
@@ -30,7 +40,6 @@ const businessFields = {
 
 const createBusinessSchema = z.object({
   ...businessFields,
-  ownerId: z.string().trim().min(1).optional(),
 })
 
 const updateBusinessSchema = z.object(businessFields).partial()
@@ -45,19 +54,39 @@ const pointSchema = z.object({
   type: z.enum(['NFC', 'QR']).default('NFC'),
   location: z.string().trim().default(''),
   active: z.boolean().default(true),
+  overrides: z
+    .record(z.string(), z.unknown())
+    .default({ actions: {} })
+    .transform((value) => JSON.stringify(value)),
 })
 
 const updatePointSchema = pointSchema.partial()
+
+const menuItemSchema = z.object({
+  name: z.string().trim().min(1),
+  description: z.string().trim().default(''),
+  price: z.string().trim().default(''),
+  sortOrder: z.number().int().default(0),
+  active: z.boolean().default(true),
+})
+
+const updateMenuItemSchema = menuItemSchema.partial()
+
+const promoSchema = z.object({
+  title: z.string().trim().min(1),
+  detail: z.string().trim().default(''),
+  active: z.boolean().default(true),
+})
+
+const updatePromoSchema = promoSchema.partial()
 
 export const businessRouter = Router()
 
 businessRouter.use(requireAuth)
 
 businessRouter.get('/businesses', async (req, res) => {
-  const where =
-    req.user?.role === 'ADMIN' ? {} : { ownerId: req.user?.id ?? '' }
   const businesses = await prisma.business.findMany({
-    where,
+    where: { ownerId: req.user?.id ?? '' },
     orderBy: { createdAt: 'asc' },
     include: { _count: { select: { points: true, orders: true } } },
   })
@@ -71,15 +100,10 @@ businessRouter.post('/businesses', async (req, res) => {
     return
   }
 
-  const ownerId =
-    req.user?.role === 'ADMIN' && parsed.data.ownerId
-      ? parsed.data.ownerId
-      : req.user?.id
-
   const business = await prisma.business.create({
     data: {
       ...parsed.data,
-      ownerId: ownerId as string,
+      ownerId: req.user?.id as string,
       site: {
         create: {
           config: '{}',
@@ -132,11 +156,6 @@ businessRouter.delete(
   '/businesses/:businessId',
   loadBusiness,
   async (req, res) => {
-    if (req.user?.role !== 'ADMIN') {
-      res.status(403).json({ error: 'Only admins can delete businesses' })
-      return
-    }
-
     await prisma.business.delete({ where: { id: param(req, 'businessId') } })
     res.status(204).send()
   }
@@ -178,7 +197,7 @@ async function findPointForUser(req: Request) {
   })
 
   if (!point) return { error: 'not_found' as const }
-  if (req.user?.role !== 'ADMIN' && point.business.ownerId !== req.user?.id) {
+  if (point.business.ownerId !== req.user?.id) {
     return { error: 'forbidden' as const }
   }
 
@@ -217,5 +236,168 @@ businessRouter.delete('/points/:pointId', async (req, res) => {
   }
 
   await prisma.point.delete({ where: { id: found.point.id } })
+  res.status(204).send()
+})
+
+async function findMenuItemForUser(req: Request) {
+  const item = await prisma.menuItem.findUnique({
+    where: { id: param(req, 'menuItemId') },
+    include: { business: { select: { ownerId: true } } },
+  })
+
+  if (!item) return { error: 'not_found' as const }
+  if (item.business.ownerId !== req.user?.id) {
+    return { error: 'forbidden' as const }
+  }
+
+  return { item }
+}
+
+async function findPromoForUser(req: Request) {
+  const promo = await prisma.promo.findUnique({
+    where: { id: param(req, 'promoId') },
+    include: { business: { select: { ownerId: true } } },
+  })
+
+  if (!promo) return { error: 'not_found' as const }
+  if (promo.business.ownerId !== req.user?.id) {
+    return { error: 'forbidden' as const }
+  }
+
+  return { promo }
+}
+
+businessRouter.get(
+  '/businesses/:businessId/menu-items',
+  loadBusiness,
+  async (req, res) => {
+    const items = await prisma.menuItem.findMany({
+      where: { businessId: param(req, 'businessId') },
+      orderBy: { sortOrder: 'asc' },
+    })
+    res.json({ items })
+  }
+)
+
+businessRouter.post(
+  '/businesses/:businessId/menu-items',
+  loadBusiness,
+  async (req, res) => {
+    const parsed = menuItemSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid menu item payload' })
+      return
+    }
+
+    const count = await prisma.menuItem.count({
+      where: { businessId: param(req, 'businessId') },
+    })
+    const item = await prisma.menuItem.create({
+      data: {
+        ...parsed.data,
+        sortOrder: parsed.data.sortOrder || count,
+        businessId: param(req, 'businessId'),
+      },
+    })
+    res.status(201).json({ item })
+  }
+)
+
+businessRouter.patch('/menu-items/:menuItemId', async (req, res) => {
+  const found = await findMenuItemForUser(req)
+  if ('error' in found) {
+    res
+      .status(found.error === 'not_found' ? 404 : 403)
+      .json({ error: 'Menu item not found' })
+    return
+  }
+
+  const parsed = updateMenuItemSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid menu item payload' })
+    return
+  }
+
+  const item = await prisma.menuItem.update({
+    where: { id: found.item.id },
+    data: parsed.data,
+  })
+  res.json({ item })
+})
+
+businessRouter.delete('/menu-items/:menuItemId', async (req, res) => {
+  const found = await findMenuItemForUser(req)
+  if ('error' in found) {
+    res
+      .status(found.error === 'not_found' ? 404 : 403)
+      .json({ error: 'Menu item not found' })
+    return
+  }
+
+  await prisma.menuItem.delete({ where: { id: found.item.id } })
+  res.status(204).send()
+})
+
+businessRouter.get(
+  '/businesses/:businessId/promos',
+  loadBusiness,
+  async (req, res) => {
+    const promos = await prisma.promo.findMany({
+      where: { businessId: param(req, 'businessId') },
+      orderBy: { createdAt: 'asc' },
+    })
+    res.json({ promos })
+  }
+)
+
+businessRouter.post(
+  '/businesses/:businessId/promos',
+  loadBusiness,
+  async (req, res) => {
+    const parsed = promoSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid promo payload' })
+      return
+    }
+
+    const promo = await prisma.promo.create({
+      data: { ...parsed.data, businessId: param(req, 'businessId') },
+    })
+    res.status(201).json({ promo })
+  }
+)
+
+businessRouter.patch('/promos/:promoId', async (req, res) => {
+  const found = await findPromoForUser(req)
+  if ('error' in found) {
+    res
+      .status(found.error === 'not_found' ? 404 : 403)
+      .json({ error: 'Promo not found' })
+    return
+  }
+
+  const parsed = updatePromoSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid promo payload' })
+    return
+  }
+
+  const promo = await prisma.promo.update({
+    where: { id: found.promo.id },
+    data: parsed.data,
+  })
+  res.json({ promo })
+})
+
+businessRouter.delete('/promos/:promoId', async (req, res) => {
+  const found = await findPromoForUser(req)
+  if ('error' in found) {
+    res
+      .status(found.error === 'not_found' ? 404 : 403)
+      .json({ error: 'Promo not found' })
+    return
+  }
+
+  await prisma.promo.delete({ where: { id: found.promo.id } })
   res.status(204).send()
 })
