@@ -80,7 +80,7 @@ function ContactForm() {
 
               <div>
                 <span>✓</span>
-                <p>Diseñamos la experiencia para tu negocio.</p>
+                <p>Diseñamos junto a vos la experiencia para tu negocio.</p>
               </div>
 
               <div>
