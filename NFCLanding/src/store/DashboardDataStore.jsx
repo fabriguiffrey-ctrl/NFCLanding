@@ -20,6 +20,7 @@ const BUSINESS_FIELDS = [
   "brandDark",
   "brandAccent",
   "commerceEnabled",
+  "paymentMode",
   "feedbackEnabled",
   "fulfillmentModes",
   "feedbackTitle",
@@ -323,7 +324,7 @@ export function DashboardDataProvider({ children }) {
       const { point: created } = await api.addPoint(businessId, {
         publicId,
         name: point.name || "Nuevo punto",
-        type: point.type || "NFC",
+        type: point.type || "TOQUE",
         location: point.location || "",
         active: true,
       });

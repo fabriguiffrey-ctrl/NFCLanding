@@ -1,0 +1,106 @@
+DETOQUE — Registro de decisiones de pasarela de pagos
+Última actualización: 2026-12-05
+Estado: definiciones cerradas; implementación en curso
+
+1. MARCA
+- Nombre: DETOQUE.
+- Punto: "detoque" o "Punto detoque".
+- Tipo interno del punto: "TOQUE".
+- Mails: @detoque.app.
+- Eliminar toda referencia a "NFC" y "nfclanding" en código, UI, mails,
+  URLs, documentación, seeds, estilos y assets.
+- No se elimina la funcionalidad de puntos; solo el término "NFC".
+
+2. MERCADO PAGO
+- Se integra Mercado Pago. No se construye una pasarela propia.
+- Cada negocio conecta su propia cuenta vía OAuth/Connect.
+- El dinero se acredita directamente en la cuenta de cada negocio.
+- DETOQUE no retiene fondos en la versión inicial.
+- Comisión de plataforma: no definida; queda para una fase posterior.
+
+3. COBROS
+- Modo online: el cliente paga el 100% del pedido con Mercado Pago.
+- El pedido se marca pagado solo cuando MP confirma "approved" por webhook
+  y consulta a la API.
+- Modo manual: efectivo, transferencia o carga manual.
+- El pago manual queda pendiente de verificación hasta que el negocio lo confirme.
+- Modo coordinar: el cliente pide que el negocio lo contacte.
+- El botón de coordinación genera una notificación para el negocio.
+- El pedido queda pendiente de coordinación y no se marca pagado.
+- Los modos online, manual y coordinar pueden convivir según el negocio.
+
+4. INGRESOS Y EGRESOS
+- Apartado nuevo del dashboard.
+- Muestra ingresos, egresos, saldo y movimientos pendientes de conciliar.
+- Los pagos aprobados de MP generan un ingreso automático.
+- Los pagos manuales y egresos se cargan desde el panel.
+- Cada egreso tiene un campo obligatorio "Concepto".
+- Las categorías de egreso son opcionales y administrables por el usuario.
+- Los movimientos permiten conciliación manual.
+- No es contabilidad formal; es una caja/ledger operativo.
+
+5. NOTIFICACIONES
+- La coordinación externa genera una notificación interna en el dashboard.
+- La notificación incluye pedido, cliente, contacto, items o necesidad y nota.
+- El negocio puede abrir el pedido y contactar al cliente.
+- Email opcional en una fase posterior.
+
+6. DATOS
+- Order.paymentStatus y Order.paidAt.
+- Payment y PaymentEvent para Mercado Pago.
+- BusinessPaymentAccount para tokens OAuth cifrados.
+- CashMovement para ingresos y egresos.
+- CashCategory para categorías opcionales.
+- Notification para avisos de coordinación.
+- Idempotencia por providerPaymentId y providerEventId.
+- No se guardan datos de tarjeta.
+- Webhook público por HTTPS con validación de firma.
+
+7. PENDIENTES DE IMPLEMENTACIÓN
+- Cierre de caja diario: fase posterior.
+- Comprobantes adjuntos: fase posterior.
+- Email de notificaciones: fase posterior.
+- Comisión de plataforma: fase posterior.
+== Credenciales de prueba (Mercado Pago) ==
+
+1) Crear aplicación (cuenta MP Developers)
+- Entrar: https://www.mercadopago.com.ar/developers/panel/app
+- "Crear aplicación" / Tus integraciones.
+- Nombre: DETOQUE.
+- Producto: Pagos online / Checkout Pro.
+- Guardar.
+
+2) Obtener Client ID y Client Secret
+- En la app: Credenciales.
+- Usar "Credenciales de prueba" (para demo local).
+- Copiar: Client ID y Client Secret.
+
+3) Redirect URI (OAuth)
+- En la app configurar URL de redireccionamiento:
+  http://localhost:4000/api/payments/mercadopago/callback
+- Debe coincidir EXACTO con MP_REDIRECT_URI.
+
+4) Webhook + firma secreta
+- Webhooks/Notificaciones > Configurar notificaciones.
+- URL HTTPS pública (localhost no sirve): exponer API con ngrok/cloudflared.
+  Ej: https://TU-SUBDOMINIO.ngrok-free.app/api/webhooks/mercadopago
+- Evento: Pagos/Payment (o el de pagos disponible).
+- Guardar y copiar la "Firma secreta" (secret) del webhook.
+
+5) Cargar en server/.env (no commitear secretos)
+MP_CLIENT_ID="..."
+MP_CLIENT_SECRET="..."
+MP_REDIRECT_URI="http://localhost:4000/api/payments/mercadopago/callback"
+MP_WEBHOOK_SECRET="..."   # firma secreta del webhook
+API_URL="https://TU-SUBDOMINIO.ngrok-free.app"  # solo si usás túnel para webhook
+APP_URL="http://localhost:5173"
+
+6) Aplicar y conectar
+- Reiniciar API/web (`npm run dev`).
+- Dashboard > Ingresos: desaparece el aviso de falta de config.
+- "Conectar Mercado Pago" y autorizar con la cuenta del negocio (vendedor).
+- Para pruebas completas usar cuentas de prueba de MP (vendedor/comprador) según el flujo.
+
+Notas
+- Client ID/Secret identifican la app DETOQUE; la cuenta conectada es la del negocio.
+- Sin túnel HTTPS el checkout puede abrir, pero el webhook no confirmará el pago automáticamente.

@@ -10,6 +10,7 @@ export const EVENT_META = {
   call: { label: "Llamó al negocio", kind: "click" },
   order: { label: "Hizo un pedido", kind: "click" },
   feedback: { label: "Dejó una experiencia", kind: "click" },
+  course_cta: { label: "Se quiso inscribir", kind: "click" },
 };
 
 export function eventLabel(type) {

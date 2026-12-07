@@ -29,6 +29,13 @@ function parseJSON(value, fallback) {
   }
 }
 
+export async function getPublicBusiness(slug, signal) {
+  const { business } = await request(`/businesses/${encodeURIComponent(slug)}`, {
+    signal,
+  });
+  return business;
+}
+
 export async function getBusinessPage(slug, options = {}) {
   const { point, signal } = options;
   const query = point ? `?point=${encodeURIComponent(point)}` : "";
@@ -81,6 +88,24 @@ export function placeOrder(slug, payload) {
     method: "POST",
     body: payload,
   }).then((data) => data.order);
+}
+
+export function checkoutOrder(slug, orderId) {
+  return request(
+    `/businesses/${encodeURIComponent(slug)}/orders/${encodeURIComponent(
+      orderId
+    )}/checkout`,
+    { method: "POST", body: {} }
+  );
+}
+
+export function coordinateOrder(slug, orderId, message) {
+  return request(
+    `/businesses/${encodeURIComponent(slug)}/orders/${encodeURIComponent(
+      orderId
+    )}/coordinate`,
+    { method: "POST", body: message ? { message } : {} }
+  ).then((data) => data.order);
 }
 
 export function getOrder(slug, orderNumber) {

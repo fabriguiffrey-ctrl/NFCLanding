@@ -18,7 +18,7 @@ function CTA() {
           </h2>
 
           <p>
-            Contanos qué necesitás y diseñamos juntos una experiencia NFC + web con la
+            Contanos qué necesitás y diseñamos juntos una experiencia de toque + web con la
             identidad de tu negocio.
           </p>
 

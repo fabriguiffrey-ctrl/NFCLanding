@@ -19,6 +19,12 @@ const statusSchema = z.object({
   message: z.string().trim().max(300).optional(),
 })
 
+const paymentSchema = z.object({
+  action: z.enum(['mark_paid', 'mark_pending', 'mark_unpaid']),
+  method: z.enum(['cash', 'transfer', 'other']).default('cash'),
+  note: z.string().trim().max(300).default(''),
+})
+
 export const orderRouter = Router()
 
 orderRouter.use(requireAuth)
@@ -118,4 +124,170 @@ orderRouter.patch('/orders/:orderId/status', async (req, res) => {
   })
 
   res.json({ order: serializeOrder(order) })
+})
+
+orderRouter.post('/orders/:orderId/payment', async (req, res, next) => {
+  try {
+    const found = await findOrderForUser(req)
+    if ('error' in found) {
+      res
+        .status(found.error === 'not_found' ? 404 : 403)
+        .json({ error: 'Order not found' })
+      return
+    }
+
+    const parsed = paymentSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid payment payload' })
+      return
+    }
+
+    if (parsed.data.action === 'mark_unpaid') {
+      if (found.order.paymentMethod === 'mercadopago') {
+        res.status(409).json({
+          error:
+            'Los pagos de Mercado Pago se revierten desde Mercado Pago. No se pueden marcar como impagos desde el panel.',
+        })
+        return
+      }
+
+      const manualPayments = await prisma.payment.findMany({
+        where: {
+          orderId: found.order.id,
+          provider: 'manual',
+          status: { in: ['pending', 'approved'] },
+        },
+      })
+      for (const payment of manualPayments) {
+        await prisma.payment.update({
+          where: { id: payment.id },
+          data: { status: 'cancelled' },
+        })
+        await prisma.cashMovement.updateMany({
+          where: { paymentId: payment.id },
+          data: { status: 'void' },
+        })
+      }
+
+      const order = await prisma.order.update({
+        where: { id: found.order.id },
+        data: { paymentStatus: 'unpaid', paymentMethod: '', paidAt: null },
+      })
+      res.json({ order: serializeOrder(order) })
+      return
+    }
+
+    if (parsed.data.action === 'mark_pending') {
+      const existing = await prisma.payment.findFirst({
+        where: {
+          orderId: found.order.id,
+          provider: 'manual',
+          status: 'pending',
+        },
+      })
+      if (!existing) {
+        await prisma.payment.create({
+          data: {
+            businessId: found.order.businessId,
+            orderId: found.order.id,
+            provider: 'manual',
+            method: parsed.data.method,
+            status: 'pending',
+            amountCents: found.order.totalCents,
+            externalReference: found.order.id,
+          },
+        })
+      }
+
+      const order = await prisma.order.update({
+        where: { id: found.order.id },
+        data: {
+          paymentStatus: 'pending_verification',
+          paymentMethod: parsed.data.method,
+        },
+      })
+      res.json({ order: serializeOrder(order) })
+      return
+    }
+
+    if (found.order.paymentStatus === 'paid') {
+      res.status(409).json({ error: 'El pedido ya esta pagado' })
+      return
+    }
+
+    const pendingPayment = await prisma.payment.findFirst({
+      where: {
+        orderId: found.order.id,
+        provider: 'manual',
+        status: 'pending',
+      },
+    })
+
+    const payment = pendingPayment
+      ? await prisma.payment.update({
+          where: { id: pendingPayment.id },
+          data: {
+            method: parsed.data.method,
+            status: 'approved',
+            amountCents: found.order.totalCents,
+            paidAt: new Date(),
+          },
+        })
+      : await prisma.payment.create({
+          data: {
+            businessId: found.order.businessId,
+            orderId: found.order.id,
+            provider: 'manual',
+            method: parsed.data.method,
+            status: 'approved',
+            amountCents: found.order.totalCents,
+            externalReference: found.order.id,
+            paidAt: new Date(),
+          },
+        })
+
+    await prisma.cashMovement.upsert({
+      where: { paymentId: payment.id },
+      create: {
+        businessId: found.order.businessId,
+        orderId: found.order.id,
+        paymentId: payment.id,
+        kind: 'income',
+        concept: `Pedido #${found.order.number}`,
+        amountCents: found.order.totalCents,
+        method: parsed.data.method,
+        status: 'confirmed',
+        note: parsed.data.note,
+      },
+      update: {
+        status: 'confirmed',
+        note: parsed.data.note,
+      },
+    })
+
+    const order = await prisma.order.update({
+      where: { id: found.order.id },
+      data: {
+        paymentStatus: 'paid',
+        paymentMethod: parsed.data.method,
+        paidAt: new Date(),
+      },
+    })
+
+    await prisma.notification.create({
+      data: {
+        businessId: found.order.businessId,
+        type: 'payment',
+        title: `Pago manual registrado · Pedido #${found.order.number}`,
+        body: `Se registro un cobro en ${parsed.data.method} por ${(
+          found.order.totalCents / 100
+        ).toFixed(2)}.`,
+        orderId: found.order.id,
+      },
+    })
+
+    res.json({ order: serializeOrder(order) })
+  } catch (error) {
+    next(error)
+  }
 })

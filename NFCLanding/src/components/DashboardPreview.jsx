@@ -5,7 +5,7 @@ import {
   Eye,
   FileText,
   LayoutDashboard,
-  Nfc,
+  ScanLine,
   QrCode,
   Settings,
   Star,
@@ -16,10 +16,10 @@ import { DEMO_SLUG } from "../data/seed";
 
 function DashboardPreview() {
   const points = [
-    { name: "Mesa 1", type: "NFC", interactions: 324 },
-    { name: "Mesa 2", type: "NFC", interactions: 287 },
+    { name: "Mesa 1", type: "detoque", interactions: 324 },
+    { name: "Mesa 2", type: "detoque", interactions: 287 },
     { name: "Mostrador", type: "QR", interactions: 198 },
-    { name: "Recepción", type: "NFC", interactions: 156 },
+    { name: "Recepción", type: "detoque", interactions: 156 },
   ];
 
   const bars = [48, 62, 55, 74, 68, 86, 79, 95, 82, 100, 91, 97];
@@ -38,7 +38,7 @@ function DashboardPreview() {
 
           <div className="lp-section-head__side">
             <p>
-              Administrá tus puntos NFC, contenidos e interacciones desde un
+              Administrá tus puntos detoque, contenidos e interacciones desde un
               solo lugar. Tomá decisiones con datos reales.
             </p>
             <Link to="/login" className="lp-btn lp-btn--primary">
@@ -79,8 +79,8 @@ function DashboardPreview() {
                   Resumen
                 </span>
                 <span>
-                  <Nfc size={15} />
-                  Puntos NFC
+                  <ScanLine size={15} />
+                  Puntos detoque
                 </span>
                 <span>
                   <FileText size={15} />
@@ -161,7 +161,7 @@ function DashboardPreview() {
                         {point.type === "QR" ? (
                           <QrCode size={15} />
                         ) : (
-                          <Nfc size={15} />
+                          <ScanLine size={15} />
                         )}
                       </span>
                       <span className="lp-dash-point__info">

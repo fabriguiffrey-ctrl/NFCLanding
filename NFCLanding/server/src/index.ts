@@ -2,8 +2,8 @@ import { app } from './app.js'
 import { prisma } from './db.js'
 import { env } from './env.js'
 
-const server = app.listen(env.PORT, () => {
-  console.log(`NFC Landing API listening on http://localhost:${env.PORT}`)
+const server = app.listen(env.PORT, env.HOST, () => {
+  console.log(`DETOQUE API listening on http://${env.HOST}:${env.PORT}`)
 })
 
 async function shutdown(signal: string) {

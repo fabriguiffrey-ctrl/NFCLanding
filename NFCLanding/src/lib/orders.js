@@ -40,6 +40,57 @@ export const ORDER_STATUS_ORDER = [
   "cancelled",
 ];
 
+export const PAYMENT_STATUS = {
+  unpaid: {
+    label: "Sin pagar",
+    short: "Sin pagar",
+    tone: "pending",
+  },
+  pending: {
+    label: "Pago pendiente",
+    short: "Pendiente",
+    tone: "pending",
+  },
+  pending_coordination: {
+    label: "Coordinar pago",
+    short: "Coordinar",
+    tone: "pending",
+  },
+  pending_verification: {
+    label: "Pago a verificar",
+    short: "Verificar",
+    tone: "pending",
+  },
+  paid: {
+    label: "Pagado",
+    short: "Pagado",
+    tone: "paid",
+  },
+  failed: {
+    label: "Pago rechazado",
+    short: "Rechazado",
+    tone: "failed",
+  },
+  refunded: {
+    label: "Reembolsado",
+    short: "Reembolsado",
+    tone: "refunded",
+  },
+  not_required: {
+    label: "Sin cobro",
+    short: "Sin cobro",
+    tone: "muted",
+  },
+};
+
+export const PAYMENT_METHOD = {
+  cash: "Efectivo",
+  transfer: "Transferencia",
+  mercadopago: "Mercado Pago",
+  coordinate: "A coordinar",
+  other: "Otro",
+};
+
 export const FULFILLMENT_MODE = {
   pickup: { label: "Retiro en mostrador", short: "Mostrador" },
   delivery: { label: "Envío a domicilio", short: "Delivery" },
@@ -219,4 +270,16 @@ export function saveLastOrderId(slug, orderId) {
   } catch {
     // Ignore storage errors.
   }
+}
+
+export function paymentStatusLabel(status) {
+  return PAYMENT_STATUS[status]?.label || "Sin pagar";
+}
+
+export function paymentStatusTone(status) {
+  return PAYMENT_STATUS[status]?.tone || "pending";
+}
+
+export function paymentMethodLabel(method) {
+  return PAYMENT_METHOD[method] || "Sin definir";
 }

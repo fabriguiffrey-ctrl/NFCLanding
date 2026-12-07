@@ -14,6 +14,10 @@ function CartSheet({
   address,
   note,
   error,
+  placing,
+  paymentMode,
+  canPayOnline,
+  canCoordinate,
   onClose,
   onIncrement,
   onDecrement,
@@ -202,15 +206,36 @@ function CartSheet({
               <strong>{formatCurrency(totalCents)}</strong>
             </div>
 
-            <button
-              type="button"
-              className="biz-cart__confirm"
-              onClick={onConfirm}
-            >
-              Confirmar pedido
-            </button>
+            <div className="biz-cart__payment-actions">
+              {canPayOnline && (
+                <button
+                  type="button"
+                  className="biz-cart__confirm"
+                  disabled={placing}
+                  onClick={() => onConfirm("mp")}
+                >
+                  {placing ? "Procesando..." : "Pagar con Mercado Pago"}
+                </button>
+              )}
+              {canCoordinate && (
+                <button
+                  type="button"
+                  className={`biz-cart__confirm ${
+                    canPayOnline ? "is-secondary" : ""
+                  }`}
+                  disabled={placing}
+                  onClick={() => onConfirm("coordinate")}
+                >
+                  {placing ? "Procesando..." : "Coordinar con el negocio"}
+                </button>
+              )}
+            </div>
             <p className="biz-cart__hint">
-              El pago se coordina directamente con el negocio.
+              {canPayOnline
+                ? "El pago online se acredita directamente en la cuenta del negocio."
+                : paymentMode === "mp"
+                  ? "El negocio todavía no conectó Mercado Pago. Podés coordinar el pago."
+                  : "El pago se coordina directamente con el negocio."}
             </p>
           </>
         )}

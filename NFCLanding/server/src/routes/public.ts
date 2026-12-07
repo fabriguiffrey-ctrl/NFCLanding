@@ -70,6 +70,7 @@ async function businessBySlug(slug: string) {
       menuItems: { where: { active: true }, orderBy: { sortOrder: 'asc' } },
       promos: { where: { active: true }, orderBy: { createdAt: 'asc' } },
       site: true,
+      paymentAccount: { select: { status: true } },
     },
   })
 }
@@ -92,14 +93,22 @@ publicRouter.get('/public/businesses/:slug', async (req, res) => {
       ? JSON.parse(business.site.config)
       : null
 
-  const { ownerId: _ownerId, ...publicBusiness } = business
+  const {
+    ownerId: _ownerId,
+    paymentAccount,
+    ...publicBusiness
+  } = business
   const points = business.points.map((point) => ({
     ...point,
     overrides: JSON.parse(point.overrides) as unknown,
   }))
 
   res.json({
-    business: { ...publicBusiness, points },
+    business: {
+      ...publicBusiness,
+      points,
+      mpConnected: paymentAccount?.status === 'connected',
+    },
     site,
     feedback,
   })
@@ -234,6 +243,7 @@ publicRouter.post('/public/businesses/:slug/orders', async (req, res) => {
       fulfillment: parsed.data.fulfillment,
       status: 'pending',
       statusMessage: DEFAULT_STATUS_MESSAGE,
+      paymentStatus: 'unpaid',
       customerName: parsed.data.customerName,
       customerPhone: parsed.data.customerPhone,
       address: parsed.data.address,

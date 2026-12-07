@@ -4,7 +4,7 @@ import {
   Copy,
   ExternalLink,
   MapPin,
-  Nfc,
+  ScanLine,
   Plus,
   QrCode,
   Trash2,
@@ -23,7 +23,7 @@ function Points() {
   const [form, setForm] = useState({
     name: "",
     location: "",
-    type: "NFC",
+    type: "TOQUE",
   });
   const [copied, setCopied] = useState(null);
 
@@ -41,7 +41,7 @@ function Points() {
       location: form.location.trim(),
       type: form.type,
     });
-    setForm({ name: "", location: "", type: "NFC" });
+    setForm({ name: "", location: "", type: "TOQUE" });
   };
 
   const handleCopy = async (point) => {
@@ -67,7 +67,7 @@ function Points() {
       <header className="dash-page__header">
         <div>
           <span className="dash-page__eyebrow">PUNTOS DIGITALES</span>
-          <h1>Puntos NFC y QR</h1>
+          <h1>Puntos detoque y QR</h1>
           <p>Administrá los dispositivos que conectan clientes con tu negocio.</p>
         </div>
       </header>
@@ -83,7 +83,7 @@ function Points() {
 
           <div className="dash-point-list">
             {points.map((point) => {
-              const Icon = point.type === "QR" ? QrCode : Nfc;
+              const Icon = point.type === "QR" ? QrCode : ScanLine;
 
               return (
                 <article className="dash-point-item" key={point.id}>
@@ -98,7 +98,7 @@ function Points() {
                   <div className="dash-point-item__info">
                     <strong>{point.name}</strong>
                     <span>
-                      {point.type}
+                      {point.type === "TOQUE" ? "detoque" : point.type}
                       {point.location ? ` · ${point.location}` : ""} · /t/
                       {point.code}
                     </span>
@@ -140,7 +140,7 @@ function Points() {
                       href={directLink(point)}
                       target="_blank"
                       rel="noreferrer"
-                      title="Probar toque NFC"
+                      title="Probar toque"
                     >
                       <ExternalLink size={16} />
                     </a>
@@ -203,7 +203,7 @@ function Points() {
                   setForm({ ...form, type: event.target.value })
                 }
               >
-                <option value="NFC">NFC</option>
+                <option value="TOQUE">Punto detoque</option>
                 <option value="QR">QR</option>
               </select>
             </label>
@@ -216,7 +216,7 @@ function Points() {
 
           <p className="dash-hint">
             Cada punto tiene un enlace único. En una instalación real, ese enlace
-            se graba en el chip NFC o se genera como QR.
+            se graba en el punto detoque o se genera como QR.
           </p>
         </aside>
       </div>

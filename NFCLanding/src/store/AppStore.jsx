@@ -569,7 +569,7 @@ export function AppProvider({ children }) {
             code: `${activeSlug}-${id}`,
             businessId: activeSlug,
             name: point.name || "Nuevo punto",
-            type: point.type || "NFC",
+            type: point.type || "TOQUE",
             location: point.location || "",
             active: true,
             overrides: { actions: {} },

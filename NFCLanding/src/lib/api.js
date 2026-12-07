@@ -20,6 +20,15 @@ export function setToken(token) {
   }
 }
 
+export function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error("No se pudo leer el archivo"));
+    reader.readAsDataURL(file);
+  });
+}
+
 function query(params) {
   if (!params) return "";
   const search = new URLSearchParams();
@@ -92,6 +101,64 @@ export const api = {
       method: "PATCH",
       body: message ? { status, message } : { status },
     }),
+  recordOrderPayment: (orderId, payload) =>
+    apiFetch(`/orders/${orderId}/payment`, {
+      method: "POST",
+      body: payload,
+    }),
+
+  getNotifications: (businessId, params) =>
+    apiFetch(`/businesses/${businessId}/notifications${query(params)}`),
+  readNotification: (notificationId) =>
+    apiFetch(`/notifications/${notificationId}/read`, {
+      method: "PATCH",
+      body: {},
+    }),
+  readAllNotifications: (businessId) =>
+    apiFetch(`/businesses/${businessId}/notifications/read-all`, {
+      method: "POST",
+      body: {},
+    }),
+
+  getMercadoPagoStatus: (businessId) =>
+    apiFetch(`/payments/mercadopago/status${query({ businessId })}`),
+  connectMercadoPago: (businessId) =>
+    apiFetch(`/payments/mercadopago/connect${query({ businessId })}`),
+  disconnectMercadoPago: (businessId) =>
+    apiFetch(`/payments/mercadopago/${businessId}`, { method: "DELETE" }),
+
+  getCash: (businessId) => apiFetch(`/businesses/${businessId}/cash`),
+  addCashMovement: (businessId, movement) =>
+    apiFetch(`/businesses/${businessId}/cash-movements`, {
+      method: "POST",
+      body: movement,
+    }),
+  updateCashMovement: (movementId, patch) =>
+    apiFetch(`/cash-movements/${movementId}`, {
+      method: "PATCH",
+      body: patch,
+    }),
+  deleteCashMovement: (movementId) =>
+    apiFetch(`/cash-movements/${movementId}`, { method: "DELETE" }),
+  reconcileCashMovement: (movementId) =>
+    apiFetch(`/cash-movements/${movementId}/reconcile`, {
+      method: "POST",
+      body: {},
+    }),
+  getCashCategories: (businessId) =>
+    apiFetch(`/businesses/${businessId}/cash-categories`),
+  addCashCategory: (businessId, category) =>
+    apiFetch(`/businesses/${businessId}/cash-categories`, {
+      method: "POST",
+      body: category,
+    }),
+  updateCashCategory: (categoryId, patch) =>
+    apiFetch(`/cash-categories/${categoryId}`, {
+      method: "PATCH",
+      body: patch,
+    }),
+  deleteCashCategory: (categoryId) =>
+    apiFetch(`/cash-categories/${categoryId}`, { method: "DELETE" }),
 
   getFeedback: (businessId) =>
     apiFetch(`/businesses/${businessId}/feedback`),
@@ -99,6 +166,21 @@ export const api = {
     apiFetch(`/feedback/${feedbackId}`, { method: "PATCH", body: patch }),
   deleteFeedback: (feedbackId) =>
     apiFetch(`/feedback/${feedbackId}`, { method: "DELETE" }),
+
+  uploadImage: async (businessId, file) => {
+    const data = await fileToDataUrl(file);
+    return apiFetch("/uploads", {
+      method: "POST",
+      body: { businessId, data, filename: file.name },
+    });
+  },
+  deleteMedia: (mediaId) =>
+    apiFetch(`/uploads/${mediaId}`, { method: "DELETE" }),
+  requestImageSlots: (businessId) =>
+    apiFetch(`/businesses/${businessId}/image-slots/request`, {
+      method: "POST",
+      body: {},
+    }),
 
   getSite: (businessId) => apiFetch(`/businesses/${businessId}/site`),
   putSite: (businessId, patch) =>

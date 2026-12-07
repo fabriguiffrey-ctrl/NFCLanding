@@ -12,10 +12,18 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  Trash2,
+  Upload,
 } from "lucide-react";
 
+import { api } from "../../lib/api";
 import { useDashboardData } from "../../store/useDashboardData";
-import { SITE_TEMPLATES } from "../../data/templates";
+import {
+  SITE_TEMPLATES,
+  STYLE_FONT_OPTIONS,
+  STYLE_PRESETS,
+  styleForTemplate,
+} from "../../data/templates";
 
 const SECTION_FIELDS = [
   {
@@ -41,6 +49,16 @@ const SECTION_FIELDS = [
     fields: [
       { key: "title", label: "Título", placeholder: "Menú" },
       { key: "hint", label: "Subtítulo", placeholder: "Productos y precios" },
+      {
+        key: "ctaLabel",
+        label: "Texto del botón del catálogo",
+        placeholder: "Ej. Inscribirse a este curso",
+      },
+      {
+        key: "ctaUrl",
+        label: "Link del botón (opcional)",
+        placeholder: "Vacío = WhatsApp del negocio",
+      },
     ],
   },
   {
@@ -109,6 +127,19 @@ function Site() {
   } = useDashboardData();
 
   const [saved, setSaved] = useState(false);
+  const [uploadingField, setUploadingField] = useState("");
+  const [uploadError, setUploadError] = useState("");
+  const [usage, setUsage] = useState(
+    business.imageUsage || {
+      used: (business.media || []).length,
+      base: 5,
+      extra: business.extraImageSlots || 0,
+      limit: 5 + (business.extraImageSlots || 0),
+    }
+  );
+  const [media, setMedia] = useState(business.media || []);
+  const [slotRequest, setSlotRequest] = useState("");
+  const [slotMessage, setSlotMessage] = useState("");
   const [publishNote, setPublishNote] = useState("");
   const [overridePointId, setOverridePointId] = useState(
     () => points[0]?.id || ""
@@ -124,10 +155,120 @@ function Site() {
     : points[0]?.id || "";
   const overridePoint = points.find((point) => point.id === selectedPointId);
   const overrides = overridePoint?.overrides?.actions || {};
+  const style = draft.style || styleForTemplate(draft.template);
+  const limitReached = usage.used >= usage.limit;
 
   const markSaved = () => {
     setSaved(true);
     window.setTimeout(() => setSaved(false), 1800);
+  };
+
+  const handleImageUpload = async (field, file) => {
+    if (!file) return;
+
+    if (limitReached) {
+      setUploadError(
+        `Llegaste al límite de ${usage.limit} imágenes. Podés ampliarlo con costo.`
+      );
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setUploadError("El archivo tiene que ser una imagen.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setUploadError("La imagen supera el límite de 4 MB.");
+      return;
+    }
+
+    setUploadError("");
+    setUploadingField(field || "library");
+
+    try {
+      const { imageUsage, ...item } = await api.uploadImage(
+        business.id,
+        file
+      );
+      if (field) updateSiteBrand({ [field]: item.url });
+      setMedia((current) => [item, ...current]);
+      if (imageUsage) setUsage(imageUsage);
+      markSaved();
+    } catch (error) {
+      setUploadError(error.message || "No se pudo subir la imagen.");
+    } finally {
+      setUploadingField("");
+    }
+  };
+
+  const handleDeleteMedia = async (item) => {
+    const inUse = [
+      draft.logoUrl,
+      draft.heroImage,
+      business.site?.logoUrl,
+      business.site?.heroImage,
+    ].includes(item.url);
+
+    if (inUse) {
+      setUploadError(
+        "No podés eliminar una imagen en uso. Cambiala o quitá la URL primero."
+      );
+      return;
+    }
+
+    if (!window.confirm("¿Eliminar esta imagen del negocio?")) return;
+
+    setUploadError("");
+
+    try {
+      const { imageUsage } = await api.deleteMedia(item.id);
+      setMedia((current) => current.filter((entry) => entry.id !== item.id));
+      if (imageUsage) setUsage(imageUsage);
+    } catch (error) {
+      setUploadError(error.message || "No se pudo eliminar la imagen.");
+    }
+  };
+
+  const handleRequestSlots = async () => {
+    setSlotRequest("sending");
+    setSlotMessage("");
+
+    try {
+      const result = await api.requestImageSlots(business.id);
+      if (result?.imageUsage) setUsage(result.imageUsage);
+      setSlotRequest("sent");
+      setSlotMessage(
+        "Solicitud enviada. Te contactamos para coordinar el costo de las imágenes adicionales."
+      );
+    } catch (error) {
+      setSlotRequest("error");
+      setSlotMessage(
+        error.message || "No se pudo enviar la solicitud de ampliación."
+      );
+    }
+  };
+
+  const handleStylePreset = (presetId) => {
+    const preset = STYLE_PRESETS[presetId];
+    if (!preset) return;
+    updateSiteBrand({
+      style: {
+        preset: preset.id,
+        fontDisplay: preset.fontDisplay,
+        fontBody: preset.fontBody,
+        radius: preset.radius,
+        spacing: preset.spacing,
+        surface: preset.surface,
+        canvas: preset.canvas,
+        shadow: preset.shadow,
+      },
+    });
+    markSaved();
+  };
+
+  const handleStyleChange = (key, value) => {
+    updateSiteBrand({ style: { ...style, [key]: value } });
+    markSaved();
   };
 
   const handleSectionChange = (sectionKey, field, value) => {
@@ -220,29 +361,99 @@ function Site() {
                 />
               </label>
 
-              <label>
-                <span>Logo (URL de imagen)</span>
-                <input
-                  value={draft.logoUrl || ""}
-                  placeholder="https://..."
-                  onChange={(event) => {
-                    updateSiteBrand({ logoUrl: event.target.value });
-                    markSaved();
-                  }}
-                />
-              </label>
+              <div className="dash-field">
+                <span>Logo</span>
+                <div className="dash-upload">
+                  <div className="dash-upload__preview dash-upload__preview--logo">
+                    {draft.logoUrl ? (
+                      <img src={draft.logoUrl} alt="Logo del sitio" />
+                    ) : (
+                      business.logoEmoji || "🏪"
+                    )}
+                  </div>
 
-              <label className="is-wide">
-                <span>Imagen de portada (URL, opcional)</span>
-                <input
-                  value={draft.heroImage || ""}
-                  placeholder="https://..."
-                  onChange={(event) => {
-                    updateSiteBrand({ heroImage: event.target.value });
-                    markSaved();
-                  }}
-                />
-              </label>
+                  <div className="dash-upload__body">
+                    <input
+                      value={draft.logoUrl || ""}
+                      placeholder="https://... o subí una imagen"
+                      onChange={(event) => {
+                        updateSiteBrand({ logoUrl: event.target.value });
+                        markSaved();
+                      }}
+                    />
+
+                    <label
+                      className={`dash-upload__button ${
+                        limitReached ? "is-disabled" : ""
+                      }`}
+                    >
+                      <Upload size={14} />
+                      {uploadingField === "logoUrl" ? "Subiendo…" : "Subir imagen"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        hidden
+                        disabled={limitReached}
+                        onChange={(event) => {
+                          handleImageUpload("logoUrl", event.target.files?.[0]);
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="dash-field is-wide">
+                <span>Imagen de portada (opcional)</span>
+                <div className="dash-upload">
+                  <div className="dash-upload__preview dash-upload__preview--hero">
+                    {draft.heroImage ? (
+                      <img src={draft.heroImage} alt="Portada del sitio" />
+                    ) : (
+                      <span>Sin portada</span>
+                    )}
+                  </div>
+
+                  <div className="dash-upload__body">
+                    <input
+                      value={draft.heroImage || ""}
+                      placeholder="https://... o subí una imagen"
+                      onChange={(event) => {
+                        updateSiteBrand({ heroImage: event.target.value });
+                        markSaved();
+                      }}
+                    />
+
+                    <label
+                      className={`dash-upload__button ${
+                        limitReached ? "is-disabled" : ""
+                      }`}
+                    >
+                      <Upload size={14} />
+                      {uploadingField === "heroImage"
+                        ? "Subiendo…"
+                        : "Subir imagen"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        hidden
+                        disabled={limitReached}
+                        onChange={(event) => {
+                          handleImageUpload("heroImage", event.target.files?.[0]);
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {uploadError && (
+                <p className="dash-upload__error" role="alert">
+                  {uploadError}
+                </p>
+              )}
             </div>
 
             <div className="dash-toggle-list">
@@ -274,6 +485,234 @@ function Site() {
                 </button>
               </div>
             </div>
+          </section>
+
+          <section className="dash-card dash-media-card">
+            <div className="dash-card__header">
+              <div>
+                <span>Archivos</span>
+                <strong>Biblioteca de imágenes</strong>
+              </div>
+              <span
+                className={`dash-media__count ${
+                  limitReached ? "is-full" : ""
+                }`}
+              >
+                {usage.used}/{usage.limit}
+              </span>
+            </div>
+
+            <p className="dash-media__hint">
+              Todos los planes incluyen {usage.base} imágenes. Si necesitás más,
+              podés solicitar una ampliación con costo.
+              {usage.extra > 0
+                ? ` Ampliación activa: +${usage.extra} imágenes.`
+                : ""}
+            </p>
+
+            <div className="dash-media__actions">
+              <label
+                className={`dash-upload__button ${
+                  limitReached ? "is-disabled" : ""
+                }`}
+              >
+                <Upload size={14} />
+                {uploadingField === "library"
+                  ? "Subiendo…"
+                  : "Subir a la biblioteca"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  hidden
+                  disabled={limitReached}
+                  onChange={(event) => {
+                    handleImageUpload("", event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+            </div>
+
+            {media.length > 0 ? (
+              <div className="dash-media__grid">
+                {media.map((item) => (
+                  <figure className="dash-media__item" key={item.id}>
+                    <img src={item.url} alt={item.fileName} loading="lazy" />
+                    <figcaption>
+                      <span>{Math.max(1, Math.round(item.size / 1024))} KB</span>
+                      <button
+                        type="button"
+                        className="dash-media__delete"
+                        onClick={() => handleDeleteMedia(item)}
+                        aria-label="Eliminar imagen"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <p className="dash-media__empty">
+                Todavía no subiste imágenes. Usá los botones “Subir imagen” del
+                logo o la portada, o subí una a la biblioteca.
+              </p>
+            )}
+
+            {limitReached && (
+              <div className="dash-media__limit">
+                <span>Llegaste al límite de {usage.limit} imágenes.</span>
+                <button
+                  type="button"
+                  className="dash-btn dash-btn--primary"
+                  disabled={slotRequest === "sending"}
+                  onClick={handleRequestSlots}
+                >
+                  {slotRequest === "sending"
+                    ? "Enviando…"
+                    : "Solicitar ampliación (con costo)"}
+                </button>
+              </div>
+            )}
+
+            {slotMessage && (
+              <p
+                className={`dash-media__message ${
+                  slotRequest === "error" ? "is-error" : ""
+                }`}
+                role="status"
+              >
+                {slotMessage}
+              </p>
+            )}
+          </section>
+
+          <section className="dash-card">
+            <div className="dash-card__header">
+              <div>
+                <span>Estilo</span>
+                <strong>Paleta y tipografía</strong>
+              </div>
+            </div>
+
+            <div className="dash-template-grid">
+              {Object.values(STYLE_PRESETS).map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={`dash-template ${
+                    style.preset === preset.id ? "is-active" : ""
+                  }`}
+                  onClick={() => handleStylePreset(preset.id)}
+                >
+                  <Sparkles size={18} />
+                  <strong>{preset.label}</strong>
+                </button>
+              ))}
+            </div>
+
+            <div className="dash-field-grid dash-site-identity">
+              <label>
+                <span>Tipografía de títulos</span>
+                <select
+                  value={style.fontDisplay}
+                  onChange={(event) =>
+                    handleStyleChange("fontDisplay", event.target.value)
+                  }
+                >
+                  {STYLE_FONT_OPTIONS.map((font) => (
+                    <option key={font.id} value={font.id}>
+                      {font.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                <span>Tipografía de texto</span>
+                <select
+                  value={style.fontBody}
+                  onChange={(event) =>
+                    handleStyleChange("fontBody", event.target.value)
+                  }
+                >
+                  {STYLE_FONT_OPTIONS.map((font) => (
+                    <option key={font.id} value={font.id}>
+                      {font.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                <span>Radio de esquinas (px)</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="48"
+                  value={style.radius}
+                  onChange={(event) =>
+                    handleStyleChange("radius", Number(event.target.value))
+                  }
+                />
+              </label>
+
+              <label>
+                <span>Espaciado</span>
+                <input
+                  type="number"
+                  min="0.7"
+                  max="1.4"
+                  step="0.05"
+                  value={style.spacing}
+                  onChange={(event) =>
+                    handleStyleChange("spacing", Number(event.target.value))
+                  }
+                />
+              </label>
+
+              <label>
+                <span>Fondo de tarjetas</span>
+                <input
+                  type="color"
+                  value={style.surface}
+                  onChange={(event) =>
+                    handleStyleChange("surface", event.target.value)
+                  }
+                />
+              </label>
+
+              <label>
+                <span>Fondo de la página</span>
+                <input
+                  type="color"
+                  value={style.canvas}
+                  onChange={(event) =>
+                    handleStyleChange("canvas", event.target.value)
+                  }
+                />
+              </label>
+
+              <label className="is-wide">
+                <span>Sombra</span>
+                <select
+                  value={style.shadow}
+                  onChange={(event) =>
+                    handleStyleChange("shadow", event.target.value)
+                  }
+                >
+                  <option value="cafe">Cálida</option>
+                  <option value="academia">Académica</option>
+                  <option value="flat">Sin sombra</option>
+                  <option value="deep">Profunda</option>
+                </select>
+              </label>
+            </div>
+
+            <p className="dash-hint">
+              Los estilos se guardan como borrador; publicá el sitio para verlos
+              en la web del cliente.
+            </p>
           </section>
 
           {SECTION_FIELDS.map((section) => {
@@ -403,14 +842,14 @@ function Site() {
           <section className="dash-card">
             <div className="dash-card__header">
               <div>
-                <span>Puntos NFC/QR</span>
+                <span>Puntos detoque/QR</span>
                 <strong>Botones por punto</strong>
               </div>
             </div>
 
             {points.length === 0 ? (
               <p className="dash-hint">
-                Todavía no hay puntos. Creá uno en "Puntos NFC".
+                Todavía no hay puntos. Creá uno en "Puntos detoque".
               </p>
             ) : (
               <>
@@ -424,7 +863,7 @@ function Site() {
                   >
                     {points.map((point) => (
                       <option key={point.id} value={point.id}>
-                        {point.name} · {point.type}
+                        {point.name} · {point.type === "TOQUE" ? "detoque" : point.type}
                       </option>
                     ))}
                   </select>

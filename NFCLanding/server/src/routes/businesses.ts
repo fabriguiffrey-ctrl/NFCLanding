@@ -2,8 +2,9 @@ import { Router, type Request } from 'express'
 import { z } from 'zod'
 
 import { prisma } from '../db.js'
-import { loadBusiness, requireAuth } from '../middleware/auth.js'
+import { loadBusiness, requireAuth, requireRole } from '../middleware/auth.js'
 import { param } from '../lib/params.js'
+import { buildImageUsage } from '../lib/uploads.js'
 
 const businessFields = {
   name: z.string().trim().min(1),
@@ -20,10 +21,20 @@ const businessFields = {
   brandDark: z.string().trim().default('#2a1710'),
   brandAccent: z.string().trim().default(''),
   commerceEnabled: z.boolean().default(true),
+  paymentMode: z.enum(['mp', 'coordinate', 'both']).default('coordinate'),
   feedbackEnabled: z.boolean().default(true),
   fulfillmentModes: z
-    .array(z.enum(['pickup', 'delivery']))
-    .min(1)
+    .preprocess(
+      (value) => {
+        if (typeof value !== 'string') return value
+        try {
+          return JSON.parse(value)
+        } catch {
+          return value
+        }
+      },
+      z.array(z.enum(['pickup', 'delivery'])).min(1)
+    )
     .default(['pickup'])
     .transform((modes) => JSON.stringify(modes)),
   feedbackTitle: z.string().trim().default(''),
@@ -51,7 +62,7 @@ const pointSchema = z.object({
     .min(2)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   name: z.string().trim().min(1),
-  type: z.enum(['NFC', 'QR']).default('NFC'),
+  type: z.enum(['TOQUE', 'QR']).default('TOQUE'),
   location: z.string().trim().default(''),
   active: z.boolean().default(true),
   overrides: z
@@ -127,10 +138,107 @@ businessRouter.get(
         points: { orderBy: { createdAt: 'asc' } },
         menuItems: { orderBy: { sortOrder: 'asc' } },
         promos: { orderBy: { createdAt: 'asc' } },
+        media: { orderBy: { createdAt: 'desc' } },
         site: true,
+        paymentAccount: {
+          select: {
+            status: true,
+            mpUserId: true,
+            liveMode: true,
+            connectedAt: true,
+          },
+        },
       },
     })
-    res.json({ business })
+
+    if (!business) {
+      res.status(404).json({ error: 'Business not found' })
+      return
+    }
+
+    res.json({
+      business: {
+        ...business,
+        imageUsage: buildImageUsage(
+          business.media.length,
+          business.extraImageSlots
+        ),
+      },
+    })
+  }
+)
+
+const imageSlotsSchema = z.object({
+  extraImageSlots: z.number().int().min(0).max(100),
+})
+
+businessRouter.post(
+  '/businesses/:businessId/image-slots',
+  requireRole('ADMIN'),
+  async (req, res, next) => {
+    const parsed = imageSlotsSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Cantidad de imágenes inválida' })
+      return
+    }
+
+    try {
+      const business = await prisma.business.update({
+        where: { id: param(req, 'businessId') },
+        data: { extraImageSlots: parsed.data.extraImageSlots },
+        include: { _count: { select: { media: true } } },
+      })
+
+      res.json({
+        business,
+        imageUsage: buildImageUsage(
+          business._count.media,
+          business.extraImageSlots
+        ),
+      })
+    } catch (error) {
+      next(error)
+    }
+  }
+)
+
+businessRouter.post(
+  '/businesses/:businessId/image-slots/request',
+  loadBusiness,
+  async (req, res, next) => {
+    try {
+      const business = await prisma.business.findUnique({
+        where: { id: param(req, 'businessId') },
+        include: { _count: { select: { media: true } } },
+      })
+
+      if (!business) {
+        res.status(404).json({ error: 'Business not found' })
+        return
+      }
+
+      const imageUsage = buildImageUsage(
+        business._count.media,
+        business.extraImageSlots
+      )
+
+      const request = await prisma.lead.create({
+        data: {
+          name: req.user?.name ?? business.name,
+          email: req.user?.email ?? '',
+          phone: business.whatsapp,
+          businessType: business.category,
+          message: `Solicita ampliar el cupo de imágenes de "${business.name}" (usa ${imageUsage.used}/${imageUsage.limit}).`,
+        },
+      })
+
+      res.status(201).json({
+        request: { id: request.id, status: request.status },
+        imageUsage,
+      })
+    } catch (error) {
+      next(error)
+    }
   }
 )
 

@@ -23,6 +23,7 @@ import Content from "./pages/dashboard/Content";
 import Site from "./pages/dashboard/Site";
 import Orders from "./pages/dashboard/Orders";
 import Experiences from "./pages/dashboard/Experiences";
+import Finance from "./pages/dashboard/Finance";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -89,6 +90,7 @@ function App() {
               <Route path="pedidos" element={<Orders />} />
               <Route path="experiencias" element={<Experiences />} />
               <Route path="puntos" element={<Points />} />
+              <Route path="ingresos" element={<Finance />} />
               <Route path="sitio" element={<Site />} />
               <Route path="contenido" element={<Content />} />
             </Route>

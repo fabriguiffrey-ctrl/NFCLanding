@@ -15,6 +15,39 @@ const publishSchema = z.object({
   note: z.string().trim().max(280).default(''),
 })
 
+const SITE_STYLE_FONTS = ['poppins', 'lato', 'lora', 'space'] as const
+const SITE_STYLE_PRESETS = ['original', 'academia', 'clasico', 'minimal'] as const
+const SITE_STYLE_SHADOWS = ['cafe', 'academia', 'flat', 'deep'] as const
+
+const siteStyleSchema = z.object({
+  preset: z.enum(SITE_STYLE_PRESETS).default('original'),
+  fontDisplay: z.enum(SITE_STYLE_FONTS).default('poppins'),
+  fontBody: z.enum(SITE_STYLE_FONTS).default('poppins'),
+  radius: z.number().int().min(0).max(48).default(28),
+  spacing: z.number().min(0.7).max(1.4).default(1),
+  surface: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .default('#fffdf9'),
+  canvas: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .default('#f6f0e7'),
+  shadow: z.enum(SITE_STYLE_SHADOWS).default('cafe'),
+})
+
+function styleFrom(value: unknown) {
+  if (typeof value !== 'object' || value === null) return undefined
+  return (value as { style?: unknown }).style
+}
+
+function hasInvalidStyle(...values: unknown[]) {
+  return values.some((value) => {
+    const style = styleFrom(value)
+    return style !== undefined && !siteStyleSchema.safeParse(style).success
+  })
+}
+
 export const siteRouter = Router()
 
 siteRouter.use(requireAuth)
@@ -60,6 +93,10 @@ siteRouter.put(
     const parsed = siteUpdateSchema.safeParse(req.body)
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid site payload' })
+      return
+    }
+    if (hasInvalidStyle(parsed.data.draft, parsed.data.config)) {
+      res.status(400).json({ error: 'Invalid site style' })
       return
     }
 

@@ -20,10 +20,16 @@ import {
 import CartSheet from "../components/public/CartSheet";
 import FeedbackForm from "../components/public/FeedbackForm";
 import OrderTracker from "../components/public/OrderTracker";
-import { getTemplate } from "../data/templates";
+import {
+  getTemplate,
+  STYLE_FONT_STACKS,
+  STYLE_SHADOW_STACKS,
+} from "../data/templates";
 import { feedbackPrompt } from "../lib/feedback";
 import {
   addFeedback,
+  checkoutOrder,
+  coordinateOrder,
   getBusinessPage,
   getOrder,
   placeOrder,
@@ -59,6 +65,14 @@ function BusinessView({ slug }) {
   const [error, setError] = useState("");
   const [placing, setPlacing] = useState(false);
   const viewed = useRef(false);
+  const paymentReturn = searchParams.get("payment");
+
+  useEffect(() => {
+    const orderId = searchParams.get("order");
+    if (!orderId) return;
+    saveLastOrderId(slug, orderId);
+    setLastOrderId(orderId);
+  }, [searchParams, slug]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -86,6 +100,15 @@ function BusinessView({ slug }) {
   const site = business?.config;
   const sections = site?.sections || {};
   const template = getTemplate(site?.template || business?.siteTemplate);
+  const style = site?.style || {};
+  const styleFontDisplay =
+    STYLE_FONT_STACKS[style.fontDisplay] || STYLE_FONT_STACKS.poppins;
+  const styleFontBody =
+    STYLE_FONT_STACKS[style.fontBody] || STYLE_FONT_STACKS.poppins;
+  const styleShadow =
+    STYLE_SHADOW_STACKS[style.shadow] || STYLE_SHADOW_STACKS.cafe;
+  const styleRadius = Number.isFinite(style.radius) ? style.radius : 28;
+  const styleSpacing = Number.isFinite(style.spacing) ? style.spacing : 1;
   const point = code
     ? points.find(
         (item) =>
@@ -104,7 +127,7 @@ function BusinessView({ slug }) {
   const track = useCallback(
     (type, extra = {}) => {
       if (!business?.slug) return;
-      const payload = { type, source: point ? "nfc" : "direct", ...extra };
+      const payload = { type, source: point ? "toque" : "direct", ...extra };
       if (point?.id) payload.pointId = point.id;
       trackEvent(business.slug, payload);
     },
@@ -114,7 +137,7 @@ function BusinessView({ slug }) {
   useEffect(() => {
     if (!business || viewed.current) return;
     viewed.current = true;
-    track("view", { source: point ? "nfc" : "direct" });
+    track("view", { source: point ? "toque" : "direct" });
   }, [business, point, track]);
 
   useEffect(() => {
@@ -178,6 +201,9 @@ function BusinessView({ slug }) {
   const feedbackEnabled = business.feedbackEnabled !== false;
   const hideBrand = site?.hideBrand && business.plan !== "START";
   const MenuIcon = template.theme === "academia" ? GraduationCap : UtensilsCrossed;
+  const CtaIcon = template.theme === "academia" ? GraduationCap : ChevronRight;
+  const catalogCtaLabel = (sections.catalog?.ctaLabel || "").trim();
+  const catalogCtaUrl = (sections.catalog?.ctaUrl || "").trim();
 
   const qtyFor = (menuItemId) =>
     cart.items.find((line) => line.menuItemId === menuItemId)?.qty || 0;
@@ -224,7 +250,7 @@ function BusinessView({ slug }) {
     }));
   };
 
-  const handleConfirm = async () => {
+  const handleConfirm = async (paymentChoice = "coordinate") => {
     if (lines.length === 0 || placing) return;
 
     if (activeFulfillment === "delivery") {
@@ -263,6 +289,30 @@ function BusinessView({ slug }) {
       setAddress("");
       setNote("");
       track("order");
+
+      if (paymentChoice === "mp") {
+        try {
+          const checkout = await checkoutOrder(business.slug, order.id);
+          window.location.assign(checkout.initPoint);
+          return;
+        } catch {
+          const coordinated = await coordinateOrder(
+            business.slug,
+            order.id,
+            "El cliente intentó pagar online, pero no se pudo iniciar el checkout. Coordinemos el pago y la entrega."
+          ).catch(() => null);
+          if (coordinated) setLastOrder(coordinated);
+          setError(
+            "No pudimos iniciar el pago online. El pedido quedó registrado para coordinar con el negocio."
+          );
+          return;
+        }
+      }
+
+      const coordinated = await coordinateOrder(business.slug, order.id).catch(
+        () => null
+      );
+      if (coordinated) setLastOrder(coordinated);
     } catch {
       setError("No pudimos registrar el pedido. Probá de nuevo.");
     } finally {
@@ -295,7 +345,7 @@ function BusinessView({ slug }) {
   const actionHref = (type) => {
     if (type === "whatsapp") {
       return `https://wa.me/${business.whatsapp}?text=${encodeURIComponent(
-        `Hola ${business.name}! Te contacto desde su página NFC.`
+        `Hola ${business.name}! Te contacto desde su página de DETOQUE.`
       )}`;
     }
     if (type === "instagram") return `https://instagram.com/${business.instagram}`;
@@ -305,6 +355,16 @@ function BusinessView({ slug }) {
     if (type === "call")
       return `tel:${(business.phone || "").replace(/\s+/g, "")}`;
     return "";
+  };
+
+  const courseCtaHref = (item) => {
+    if (/^(https?:\/\/|mailto:)/i.test(catalogCtaUrl)) return catalogCtaUrl;
+
+    const whatsapp = (business.whatsapp || "").replace(/\D/g, "");
+    if (!whatsapp) return "";
+
+    const message = `Hola ${business.name}, quiero inscribirme al curso "${item.name}".`;
+    return `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
   };
 
   const pointOverrides = point?.overrides?.actions || {};
@@ -348,6 +408,15 @@ function BusinessView({ slug }) {
         "--brand": business.brandColor,
         "--brand-dark": business.brandDark || "#2a1710",
         "--brand-accent": business.brandAccent || business.brandColor,
+        "--biz-font-display": styleFontDisplay,
+        "--biz-font-body": styleFontBody,
+        "--biz-radius": `${styleRadius}px`,
+        "--biz-radius-sm": `${Math.max(4, styleRadius - 14)}px`,
+        "--biz-gap": `${(0.55 * styleSpacing).toFixed(3)}rem`,
+        "--biz-section-pad": `${styleSpacing.toFixed(3)}rem`,
+        "--biz-surface": style.surface || "#fffdf9",
+        "--biz-canvas": style.canvas || "#f6f0e7",
+        "--biz-shadow": styleShadow,
       }}
     >
       <div className="biz__shell">
@@ -395,6 +464,15 @@ function BusinessView({ slug }) {
                   </span>
                 </div>
               </header>
+            )}
+            {paymentReturn && (
+              <p className={`biz-payment-banner is-${paymentReturn}`}>
+                {paymentReturn === "success"
+                  ? "Pago recibido. Estamos confirmando la acreditación con Mercado Pago."
+                  : paymentReturn === "pending"
+                    ? "El pago quedó pendiente. Te avisaremos cuando se acredite."
+                    : "El pago no se completó. Podés intentar de nuevo o coordinar con el negocio."}
+              </p>
             )}
             {lastOrder && (
               <OrderTracker order={lastOrder} onDismiss={dismissTracker} />
@@ -455,50 +533,75 @@ function BusinessView({ slug }) {
                 <div className="biz__menu">
                   {menu.map((item) => {
                   const qty = qtyFor(item.id);
+                  const ctaHref = courseCtaHref(item);
+                  const showCta = Boolean(catalogCtaLabel && ctaHref);
                   return (
-                    <article className="biz-menu-item" key={item.id}>
+                    <article
+                      className={`biz-menu-item ${
+                        showCta ? "biz-menu-item--course" : ""
+                      }`}
+                      key={item.id}
+                    >
                       <div className="biz-menu-item__info">
                         <strong>{item.name}</strong>
                         <span>{item.description}</span>
                         <b>{item.price}</b>
                       </div>
 
-                      {commerceEnabled && (
-                        <div className="biz-menu-item__actions">
-                          {qty > 0 ? (
-                            <div className="biz-stepper">
+                      {showCta ? (
+                        <a
+                          className="biz-course-cta"
+                          href={ctaHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`${catalogCtaLabel}: ${item.name}`}
+                          onClick={() =>
+                            track("course_cta", {
+                              meta: { menuItemId: item.id },
+                            })
+                          }
+                        >
+                          <CtaIcon size={16} />
+                          {catalogCtaLabel}
+                        </a>
+                      ) : (
+                        commerceEnabled && (
+                          <div className="biz-menu-item__actions">
+                            {qty > 0 ? (
+                              <div className="biz-stepper">
+                                <button
+                                  type="button"
+                                  onClick={() => decrementItem(item.id)}
+                                  aria-label={`Quitar uno de ${item.name}`}
+                                >
+                                  <Minus size={14} />
+                                </button>
+                                <b>{qty}</b>
+                                <button
+                                  type="button"
+                                  onClick={() => addItem(item.id)}
+                                  aria-label={`Agregar uno de ${item.name}`}
+                                >
+                                  <Plus size={14} />
+                                </button>
+                              </div>
+                            ) : (
                               <button
                                 type="button"
-                                onClick={() => decrementItem(item.id)}
-                                aria-label={`Quitar uno de ${item.name}`}
-                              >
-                                <Minus size={14} />
-                              </button>
-                              <b>{qty}</b>
-                              <button
-                                type="button"
+                                className="biz-menu-item__add"
                                 onClick={() => addItem(item.id)}
-                                aria-label={`Agregar uno de ${item.name}`}
                               >
                                 <Plus size={14} />
+                                Agregar
                               </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              className="biz-menu-item__add"
-                              onClick={() => addItem(item.id)}
-                            >
-                              <Plus size={14} />
-                              Agregar
-                            </button>
-                          )}
-                        </div>
+                            )}
+                          </div>
+                        )
                       )}
                     </article>
                   );
                 })}
-              </div>
+                </div>
             </section>
             )}
 
@@ -642,6 +745,15 @@ function BusinessView({ slug }) {
           address={address}
           note={note}
           error={error}
+          placing={placing}
+          paymentMode={business.paymentMode || "coordinate"}
+          canPayOnline={
+            business.mpConnected &&
+            ["mp", "both"].includes(business.paymentMode || "coordinate")
+          }
+          canCoordinate={
+            (business.paymentMode || "coordinate") !== "mp" || !business.mpConnected
+          }
           onClose={() => setCartOpen(false)}
           onIncrement={addItem}
           onDecrement={decrementItem}

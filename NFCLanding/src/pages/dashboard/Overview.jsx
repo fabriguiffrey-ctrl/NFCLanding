@@ -10,7 +10,7 @@ import {
   MessageCircle,
   MessageSquare,
   MousePointerClick,
-  Nfc,
+  ScanLine,
   Phone,
   ShoppingBag,
   Star,
@@ -38,6 +38,7 @@ const TYPE_ICONS = {
   call: Phone,
   order: ShoppingBag,
   feedback: MessageSquare,
+  course_cta: ExternalLink,
 };
 
 function Overview() {
@@ -62,7 +63,16 @@ function Overview() {
     (order) => order.createdAt >= todayStart
   );
   const todaySales = todayOrders
-    .filter((order) => order.status !== "cancelled")
+    .filter(
+      (order) =>
+        order.status !== "cancelled" && order.paymentStatus === "paid"
+    )
+    .reduce((sum, order) => sum + order.totalCents, 0);
+  const todayPending = todayOrders
+    .filter(
+      (order) =>
+        order.status !== "cancelled" && order.paymentStatus !== "paid"
+    )
     .reduce((sum, order) => sum + order.totalCents, 0);
   const newFeedback = feedback.filter(
     (item) => item.businessId === business.id && !item.published
@@ -174,7 +184,7 @@ function Overview() {
         <article className="dash-kpi">
           <div className="dash-kpi__top">
             <span className="dash-kpi__icon dash-kpi__icon--amber">
-              <Nfc size={18} />
+              <ScanLine size={18} />
             </span>
           </div>
           <span className="dash-kpi__label">Puntos activos</span>
@@ -207,9 +217,9 @@ function Overview() {
               <Wallet size={18} />
             </span>
           </div>
-          <span className="dash-kpi__label">Vendido hoy</span>
+          <span className="dash-kpi__label">Cobrado hoy</span>
           <strong>{formatCurrency(todaySales)}</strong>
-          <small>Sin cancelados</small>
+          <small>{formatCurrency(todayPending)} por cobrar</small>
         </article>
 
         <article className="dash-kpi">
@@ -320,11 +330,11 @@ function Overview() {
               {metrics.topPoints.slice(0, 5).map((point) => (
                 <div className="dash-points__row" key={point.id}>
                   <span className="dash-points__icon">
-                    <Nfc size={16} />
+                    <ScanLine size={16} />
                   </span>
                   <div className="dash-points__info">
                     <strong>{point.name}</strong>
-                    <span>{point.type}</span>
+                    <span>{point.type === "TOQUE" ? "detoque" : point.type}</span>
                   </div>
                   <div className="dash-points__track">
                     <span

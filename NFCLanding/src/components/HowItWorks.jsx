@@ -6,13 +6,13 @@ function HowItWorks() {
       number: "01",
       icon: Smartphone,
       title: "Acercá",
-      text: "El cliente acerca su celular al dispositivo NFC.",
+      text: "El cliente acerca su celular al punto detoque.",
     },
     {
       number: "02",
       icon: Zap,
       title: "Accedé",
-      text: "La tecnología NFC abre la experiencia al instante.",
+      text: "La tecnología de toque abre la experiencia al instante.",
     },
     {
       number: "03",

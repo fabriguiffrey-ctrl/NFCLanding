@@ -6,7 +6,7 @@ Fecha de decisión: 2026-11-11
 
 ## 1. Resumen del producto
 
-detoque vende **sitios web + puntos QR/NFC** para negocios. No se venden por separado: cada cliente recibe una web administrable y sus puntos digitales. La web pública abre al acercar el celular al tag NFC o escanear el QR.
+detoque vende **sitios web + puntos QR/Toque** para negocios. No se venden por separado: cada cliente recibe una web administrable y sus puntos digitales. La web pública abre al acercar el celular al punto detoque o escanear el QR.
 
 - Mercado inicial: Argentina.
 - Idioma: español de Argentina (es-AR).
@@ -22,14 +22,14 @@ detoque vende **sitios web + puntos QR/NFC** para negocios. No se venden por sep
 | Módulos opcionales | Carrito/pedidos, reservas/turnos, blog, cupones y pagos online. |
 | Planes | START / PRO / BUSINESS. Setup único + abono mensual. Límites por plan (precios y límites a definir). |
 | Creación de la web | Asistida por detoque en v1. Autoservicio más adelante. |
-| Botones administrables | Accesos de la ficha pública + CTAs internos de la web + override por punto NFC. |
+| Botones administrables | Accesos de la ficha pública + CTAs internos de la web + override por punto detoque. |
 | Diseño | Plantillas base + personalización. Registry de plantillas por rubro (3-4 iniciales). |
 | Edición del tenant | Textos, imágenes, logo, colores y visibilidad de secciones. |
-| Edición restringida | Tipografía, estructura y código no se editan por el tenant. |
+| Edición restringida | Estructura y código no se editan por el tenant; la tipografía y los tokens visuales se eligen entre presets controlados por detoque. |
 | Publicación | Borrador y publicado, historial de versiones y aprobación de detoque antes de publicar. |
 | Marca detoque | Visible en START; removible en PRO y BUSINESS. |
 | SEO | Requerido para webs públicas. En producción se implementa con Astro. |
-| Analítica NFC/QR | Visitas y clics por punto, con atribución por tag. |
+| Analítica Toque/QR | Visitas y clics por punto, con atribución por tag. |
 
 ## 3. Decisiones de arquitectura
 
@@ -44,7 +44,7 @@ detoque vende **sitios web + puntos QR/NFC** para negocios. No se venden por sep
 | Frontend | React + Vite para dashboard y demo. Astro para webs públicas en producción. |
 | Auth | Email/contraseña, recuperación, invitaciones y roles: superadmin, dueño y editor. |
 | Panel de plataforma | Separado (`admin.detoque.ar`): tenants, dominios, planes, leads, aprobaciones y facturación. |
-| Tags NFC | detoque compra, graba y envía los tags. |
+| Puntos detoque | detoque compra, graba y envía los tags. |
 | Backup y legales | Backups y exportación por tenant. Cumplimiento Ley 25.326. |
 
 ## 4. Modelo de datos objetivo
@@ -57,7 +57,7 @@ Entidades principales (Fase 2/3):
 - `Site`: configuración publicada del sitio (plantilla, marca, secciones).
 - `SiteVersion`: snapshot del sitio para historial y revertir.
 - `SiteDraft`: borrador editable del sitio.
-- `Point`: punto NFC/QR con `code` público y overrides de contenido.
+- `Point`: punto detoque/QR con `code` público y overrides de contenido.
 - `Media`: imágenes y logos (Fase 1: URL; Fase 2: storage).
 - `Order`, `Feedback`, `Event`, `Lead`, `AuditLog`: operación y analítica.
 
@@ -98,7 +98,7 @@ Objetivo: demo completa para mostrar a clientes, sin infraestructura cloud.
 
 - Registry de plantillas por rubro (gastronomía, educación, servicios).
 - Editor de sitio por secciones con borrador, publicado, historial y aprobación simulada.
-- Botones administrables con override por punto NFC.
+- Botones administrables con override por punto detoque.
 - Marca detoque removible según plan.
 - URL corta interna `/t/:code` con redirect.
 - Persistencia: `localStorage`.
@@ -109,7 +109,7 @@ Criterios de aceptación:
 - Cambiar plantilla actualiza la estética y los textos por defecto sin romper el contenido.
 - El dueño guarda un borrador, lo envía a revisión y lo publica; la web pública refleja lo publicado.
 - Se puede revertir a una versión anterior.
-- Cada punto NFC puede personalizar al menos un botón.
+- Cada punto detoque puede personalizar al menos un botón.
 - START muestra la marca; PRO/BUSINESS permite ocultarla.
 - `/t/:code` abre la web correcta con el punto correcto.
 

@@ -8,6 +8,7 @@ import {
   Truck,
 } from "lucide-react";
 
+import { api } from "../../lib/api";
 import { useDashboardData } from "../../store/useDashboardData";
 import { relativeTime, startOfDay } from "../../lib/metrics";
 import {
@@ -16,6 +17,9 @@ import {
   ORDER_STATUS_ORDER,
   formatCurrency,
   nextStatuses,
+  paymentMethodLabel,
+  paymentStatusLabel,
+  paymentStatusTone,
   statusLabel,
 } from "../../lib/orders";
 
@@ -33,7 +37,7 @@ const MODE_FILTERS = [
   { key: "delivery", label: "Delivery" },
 ];
 
-function OrderCard({ order, pointName, onStatus }) {
+function OrderCard({ order, pointName, onStatus, onPayment }) {
   const [message, setMessage] = useState(order.statusMessage || "");
   const [dirty, setDirty] = useState(false);
 
@@ -50,6 +54,23 @@ function OrderCard({ order, pointName, onStatus }) {
       return;
     }
     onStatus(order.id, status, dirty ? message.trim() : undefined);
+  };
+
+  const markPaid = (method) => {
+    if (
+      !window.confirm(
+        `¿Marcar el pedido #${order.number} como cobrado en ${paymentMethodLabel(
+          method
+        ).toLowerCase()}?`
+      )
+    ) {
+      return;
+    }
+    onPayment(order.id, {
+      action: "mark_paid",
+      method,
+      note: dirty ? message.trim() : "",
+    });
   };
 
   return (
@@ -75,6 +96,16 @@ function OrderCard({ order, pointName, onStatus }) {
         </span>
         <span>{pointName || "Acceso directo"}</span>
         <span>{order.customerName || "Cliente sin nombre"}</span>
+        <span
+          className={`dash-payment-status is-${paymentStatusTone(
+            order.paymentStatus
+          )}`}
+        >
+          {paymentStatusLabel(order.paymentStatus)}
+          {order.paymentStatus === "paid"
+            ? ` · ${paymentMethodLabel(order.paymentMethod)}`
+            : ""}
+        </span>
       </div>
 
       <div className="dash-order-card__items">
@@ -106,6 +137,40 @@ function OrderCard({ order, pointName, onStatus }) {
         <span>Total</span>
         <strong>{formatCurrency(order.totalCents)}</strong>
       </div>
+
+      {order.totalCents > 0 && order.paymentStatus !== "paid" && (
+        <div className="dash-order-card__payment-actions">
+          <span>Registrar cobro</span>
+          <button
+            type="button"
+            className="dash-btn dash-btn--small dash-btn--primary"
+            onClick={() => markPaid("cash")}
+          >
+            Efectivo
+          </button>
+          <button
+            type="button"
+            className="dash-btn dash-btn--small"
+            onClick={() => markPaid("transfer")}
+          >
+            Transferencia
+          </button>
+          {order.paymentStatus !== "pending_verification" && (
+            <button
+              type="button"
+              className="dash-btn dash-btn--small"
+              onClick={() =>
+                onPayment(order.id, {
+                  action: "mark_pending",
+                  method: "cash",
+                })
+              }
+            >
+              Dejar pendiente
+            </button>
+          )}
+        </div>
+      )}
 
       {nexts.length === 0 ? (
         <p className="dash-order-card__closed">
@@ -155,7 +220,13 @@ function OrderCard({ order, pointName, onStatus }) {
 }
 
 function Orders() {
-  const { business, points, orders, updateOrderStatus } = useDashboardData();
+  const {
+    business,
+    points,
+    orders,
+    updateOrderStatus,
+    reload,
+  } = useDashboardData();
   const [statusFilter, setStatusFilter] = useState("all");
   const [modeFilter, setModeFilter] = useState("all");
   const [todayStart] = useState(() => startOfDay(Date.now()));
@@ -190,7 +261,16 @@ function Orders() {
     (order) => order.createdAt >= todayStart
   );
   const todaySales = todayOrders
-    .filter((order) => order.status !== "cancelled")
+    .filter(
+      (order) =>
+        order.status !== "cancelled" && order.paymentStatus === "paid"
+    )
+    .reduce((sum, order) => sum + order.totalCents, 0);
+  const todayPending = todayOrders
+    .filter(
+      (order) =>
+        order.status !== "cancelled" && order.paymentStatus !== "paid"
+    )
     .reduce((sum, order) => sum + order.totalCents, 0);
 
   const countFor = (status) =>
@@ -200,6 +280,11 @@ function Orders() {
 
   const pointName = (id) =>
     points.find((point) => point.id === id)?.name || "Acceso directo";
+
+  const recordPayment = async (orderId, payload) => {
+    await api.recordOrderPayment(orderId, payload);
+    await reload();
+  };
 
   return (
     <div className="dash-page">
@@ -247,9 +332,9 @@ function Orders() {
               <Store size={18} />
             </span>
           </div>
-          <span className="dash-kpi__label">Vendido hoy</span>
+          <span className="dash-kpi__label">Cobrado hoy</span>
           <strong>{formatCurrency(todaySales)}</strong>
-          <small>Sin pedidos cancelados</small>
+          <small>{formatCurrency(todayPending)} por cobrar</small>
         </article>
       </section>
 
@@ -296,6 +381,7 @@ function Orders() {
               order={order}
               pointName={pointName(order.pointId)}
               onStatus={updateOrderStatus}
+              onPayment={recordPayment}
             />
           ))}
         </div>

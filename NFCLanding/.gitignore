@@ -14,6 +14,7 @@ dist-ssr
 
 # Backend
 server/.env
+server/uploads/
 server/prisma/*.db
 server/prisma/*.db-journal
 server/prisma/*.db-wal
@@ -31,3 +32,4 @@ server/coverage/
 *.njsproj
 *.sln
 *.sw?
+server/prisma/*.db.backup-*

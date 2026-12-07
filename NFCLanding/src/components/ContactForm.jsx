@@ -20,7 +20,7 @@ function ContactForm() {
               <span> tu negocio.</span>
             </h2>
             <p>
-              No necesitás saber de NFC ni de tecnología. Contanos qué querés
+              No necesitás saber de tecnología de toque ni de tecnología. Contanos qué querés
               conseguir y nosotros te ayudamos a encontrar la solución a medida.
             </p>
 

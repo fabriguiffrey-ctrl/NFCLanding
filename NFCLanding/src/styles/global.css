@@ -190,7 +190,7 @@ button {
 }
 
 /* =========================
-   NFC PRODUCT MOCKUP
+   TOUCH PRODUCT MOCKUP
 ========================= */
 
 .hero__visual {
@@ -199,7 +199,7 @@ button {
   align-items: center;
 }
 
-.nfc-card {
+.touch-card {
   width: 320px;
   min-height: 420px;
 
@@ -216,11 +216,11 @@ button {
   transition: transform 0.3s ease;
 }
 
-.nfc-card:hover {
+.touch-card:hover {
   transform: rotate(0deg) translateY(-8px);
 }
 
-.nfc-card__top {
+.touch-card__top {
   display: flex;
   justify-content: space-between;
 
@@ -230,7 +230,7 @@ button {
   color: var(--color-text-muted);
 }
 
-.nfc-card__content {
+.touch-card__content {
   height: 340px;
 
   display: flex;
@@ -250,22 +250,22 @@ button {
     );
 }
 
-.nfc-card__icon {
+.touch-card__icon {
   font-size: 4rem;
   color: var(--color-primary);
 }
 
-.nfc-card h2 {
+.touch-card h2 {
   margin-top: 1rem;
   font-size: 1.4rem;
 }
 
-.nfc-card p {
+.touch-card p {
   margin-top: 0.4rem;
   color: var(--color-text-muted);
 }
 
-.nfc-card__qr {
+.touch-card__qr {
   width: 80px;
   height: 80px;
 
@@ -319,7 +319,7 @@ button {
     order: -1;
   }
 
-  .nfc-card {
+  .touch-card {
     width: 280px;
     min-height: 370px;
   }
@@ -1452,7 +1452,7 @@ button {
 
 
 /* =========================
-   NFC POINTS
+   TOQUE POINTS
 ========================= */
 
 .dashboard__points {

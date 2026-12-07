@@ -10,7 +10,7 @@ function Footer() {
               detoque<span>.</span>
             </a>
             <p>
-              Experiencias NFC + QR que conectan negocios con sus clientes en un
+              Experiencias Toque + QR que conectan negocios con sus clientes en un
               solo toque.
             </p>
           </div>
@@ -36,7 +36,7 @@ function Footer() {
 
         <div className="lp-footer__bottom">
           <span>© 2026 detoque. Todos los derechos reservados.</span>
-          <span>detoque · NFC + QR · Experiencias que conectan</span>
+          <span>detoque · Toque + QR · Experiencias que conectan</span>
         </div>
       </div>
     </footer>

@@ -3,6 +3,9 @@ import { BellRing, X } from "lucide-react";
 import {
   FULFILLMENT_MODE,
   formatCurrency,
+  paymentMethodLabel,
+  paymentStatusLabel,
+  paymentStatusTone,
   statusLabel,
 } from "../../lib/orders";
 
@@ -41,6 +44,16 @@ function OrderTracker({ order, onDismiss }) {
           {FULFILLMENT_MODE[order.fulfillment]?.short || "Mostrador"}
         </span>
         <span>{formatCurrency(order.totalCents)}</span>
+        <span
+          className={`biz-payment-status is-${paymentStatusTone(
+            order.paymentStatus
+          )}`}
+        >
+          {paymentStatusLabel(order.paymentStatus)}
+          {order.paymentMethod && order.paymentStatus === "paid"
+            ? ` · ${paymentMethodLabel(order.paymentMethod)}`
+            : ""}
+        </span>
       </div>
     </section>
   );

@@ -22,7 +22,7 @@ const CAFE_POINTS = [
   {
     id: "mesa-1",
     name: "Mesa 1",
-    type: "NFC",
+    type: "TOQUE",
     location: "Salón principal",
     active: true,
     weight: 3,
@@ -30,7 +30,7 @@ const CAFE_POINTS = [
   {
     id: "mesa-2",
     name: "Mesa 2",
-    type: "NFC",
+    type: "TOQUE",
     location: "Salón principal",
     active: true,
     weight: 3,
@@ -46,7 +46,7 @@ const CAFE_POINTS = [
   {
     id: "recepcion",
     name: "Recepción",
-    type: "NFC",
+    type: "TOQUE",
     location: "Hall de entrada",
     active: true,
     weight: 2,
@@ -54,7 +54,7 @@ const CAFE_POINTS = [
   {
     id: "terraza",
     name: "Terraza",
-    type: "NFC",
+    type: "TOQUE",
     location: "Patio exterior",
     active: true,
     weight: 2,
@@ -73,7 +73,7 @@ const CELSIUS_POINTS = [
   {
     id: "aula-1",
     name: "Aula 1",
-    type: "NFC",
+    type: "TOQUE",
     location: "Sede Centro",
     active: true,
     weight: 3,
@@ -81,7 +81,7 @@ const CELSIUS_POINTS = [
   {
     id: "aula-2",
     name: "Aula 2",
-    type: "NFC",
+    type: "TOQUE",
     location: "Sede Centro",
     active: true,
     weight: 3,
@@ -97,7 +97,7 @@ const CELSIUS_POINTS = [
   {
     id: "biblioteca",
     name: "Biblioteca",
-    type: "NFC",
+    type: "TOQUE",
     location: "Sede Norte",
     active: true,
     weight: 2,
@@ -105,7 +105,7 @@ const CELSIUS_POINTS = [
   {
     id: "hall-celsius",
     name: "Hall de entrada",
-    type: "NFC",
+    type: "TOQUE",
     location: "Sede Norte",
     active: true,
     weight: 2,

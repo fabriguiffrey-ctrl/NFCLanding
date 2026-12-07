@@ -8,7 +8,7 @@ function Pricing() {
       price: "Consultar",
       featured: false,
       features: [
-        "1 dispositivo NFC + QR",
+        "1 punto detoque + QR",
         "Página digital personalizada",
         "Información del negocio",
         "WhatsApp y redes sociales",
@@ -23,7 +23,7 @@ function Pricing() {
       featured: true,
       features: [
         "Todo lo incluido en START",
-        "Múltiples dispositivos NFC",
+        "Múltiples puntos detoque",
         "Menú o catálogo digital",
         "Promociones",
         "Personalización avanzada",
@@ -38,7 +38,7 @@ function Pricing() {
       featured: false,
       features: [
         "Múltiples sucursales",
-        "Múltiples puntos NFC",
+        "Múltiples puntos detoque",
         "Dashboard centralizado",
         "Estadísticas avanzadas",
         "Gestión de contenidos",

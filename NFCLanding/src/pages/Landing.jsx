@@ -10,6 +10,16 @@ import CTA from "../components/CTA";
 import ContactForm from "../components/ContactForm";
 import Footer from "../components/Footer";
 
+const retailItems = [
+  "Góndola",
+  "Mostrador",
+  "Caja",
+  "Farmacia",
+  "Promos",
+  "Retiro",
+  "Delivery",
+];
+
 function Landing() {
   return (
     <div className="landing">
@@ -17,6 +27,15 @@ function Landing() {
 
       <main>
         <Hero />
+
+        <div className="lp-retail-strip" aria-hidden="true">
+          <div className="lp-retail-strip__track">
+            {[...retailItems, ...retailItems].map((item, index) => (
+              <span key={`${item}-${index}`}>{item}</span>
+            ))}
+          </div>
+        </div>
+
         <HowItWorks />
         <DemosSection />
         <Services />

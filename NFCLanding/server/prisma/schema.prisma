@@ -37,6 +37,7 @@ model Business {
   brandDark        String     @default("#2a1710")
   brandAccent      String     @default("")
   commerceEnabled  Boolean    @default(true)
+  paymentMode      String     @default("coordinate")
   feedbackEnabled  Boolean    @default(true)
   fulfillmentModes String     @default("[\"pickup\"]")
   feedbackTitle    String     @default("")
@@ -49,6 +50,7 @@ model Business {
   mapUrl           String     @default("")
   plan             String     @default("FREE")
   status           String     @default("ACTIVE")
+  extraImageSlots  Int        @default(0)
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
   points           Point[]
@@ -58,6 +60,12 @@ model Business {
   site             Site?
   orders           Order[]
   feedback         Feedback[]
+  media            Media[]
+  paymentAccount   BusinessPaymentAccount?
+  payments         Payment[]
+  cashMovements    CashMovement[]
+  cashCategories   CashCategory[]
+  notifications    Notification[]
 
   @@index([ownerId])
   @@index([status])
@@ -70,7 +78,7 @@ model Point {
   business   Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
   publicId   String     @unique
   name       String
-  type       String     @default("NFC")
+  type       String     @default("TOQUE")
   location   String     @default("")
   active     Boolean    @default(true)
   overrides  String     @default("{\"actions\":{}}")
@@ -200,6 +208,9 @@ model Order {
   fulfillment   String   @default("pickup")
   status        String   @default("pending")
   statusMessage String   @default("")
+  paymentStatus String   @default("unpaid")
+  paymentMethod String   @default("")
+  paidAt        DateTime?
   customerName  String   @default("")
   customerPhone String   @default("")
   address       String   @default("")
@@ -207,9 +218,13 @@ model Order {
   statusHistory String   @default("[]")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+  payments      Payment[]
+  cashMovements CashMovement[]
+  notifications Notification[]
 
   @@index([businessId, createdAt])
   @@index([businessId, status])
+  @@index([businessId, paymentStatus])
   @@index([pointId])
 }
 
@@ -229,4 +244,131 @@ model Feedback {
   @@index([businessId, createdAt])
   @@index([businessId, published])
   @@index([pointId])
+}
+
+model Media {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  url        String
+  fileName   String
+  mimeType   String
+  size       Int
+  createdAt  DateTime @default(now())
+
+  @@index([businessId, createdAt])
+}
+
+model BusinessPaymentAccount {
+  id           String   @id @default(cuid())
+  businessId   String   @unique
+  business     Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  provider     String   @default("mercadopago")
+  accessToken  String
+  refreshToken String   @default("")
+  expiresAt    DateTime?
+  mpUserId     String   @default("")
+  liveMode     Boolean  @default(false)
+  status       String   @default("connected")
+  connectedAt  DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status])
+}
+
+model Payment {
+  id                   String        @id @default(cuid())
+  businessId           String
+  business             Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  orderId              String?
+  order                Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  provider             String
+  method               String        @default("")
+  status               String        @default("pending")
+  amountCents          Int
+  currency             String        @default("ARS")
+  providerPaymentId    String?       @unique
+  providerPreferenceId String?
+  externalReference    String?
+  providerStatus       String?
+  providerPayload      String?
+  paidAt               DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  events               PaymentEvent[]
+  cashMovement         CashMovement?
+
+  @@index([businessId, createdAt])
+  @@index([businessId, status])
+  @@index([orderId])
+}
+
+model PaymentEvent {
+  id              String   @id @default(cuid())
+  paymentId       String
+  payment         Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  providerEventId String?  @unique
+  type            String
+  status          String
+  payload         String?
+  createdAt       DateTime @default(now())
+
+  @@index([paymentId, createdAt])
+}
+
+model CashCategory {
+  id         String         @id @default(cuid())
+  businessId String
+  business   Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name       String
+  kind       String         @default("expense")
+  color      String         @default("")
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  movements  CashMovement[]
+
+  @@unique([businessId, name, kind])
+  @@index([businessId])
+}
+
+model CashMovement {
+  id           String        @id @default(cuid())
+  businessId   String
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  orderId      String?
+  order        Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  paymentId    String?       @unique
+  payment      Payment?      @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  categoryId   String?
+  category     CashCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  kind         String
+  concept      String
+  amountCents  Int
+  method       String        @default("")
+  status       String        @default("confirmed")
+  note         String        @default("")
+  occurredAt   DateTime      @default(now())
+  reconciledAt DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([businessId, occurredAt])
+  @@index([businessId, kind])
+  @@index([businessId, status])
+}
+
+model Notification {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  type       String   @default("coordination")
+  title      String
+  body       String   @default("")
+  orderId    String?
+  order      Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  read       Boolean  @default(false)
+  meta       String?
+  createdAt  DateTime @default(now())
+
+  @@index([businessId, read, createdAt])
 }

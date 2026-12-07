@@ -13,7 +13,7 @@ const POINTS = [
     id: 'pt_mesa_1',
     publicId: 'mesa-1',
     name: 'Mesa 1',
-    type: 'NFC',
+    type: 'TOQUE',
     location: 'Salón principal',
     weight: 3,
   },
@@ -21,7 +21,7 @@ const POINTS = [
     id: 'pt_mesa_2',
     publicId: 'mesa-2',
     name: 'Mesa 2',
-    type: 'NFC',
+    type: 'TOQUE',
     location: 'Salón principal',
     weight: 3,
   },
@@ -37,7 +37,7 @@ const POINTS = [
     id: 'pt_recepcion',
     publicId: 'recepcion',
     name: 'Recepción',
-    type: 'NFC',
+    type: 'TOQUE',
     location: 'Hall de entrada',
     weight: 2,
   },
@@ -45,7 +45,7 @@ const POINTS = [
     id: 'pt_terraza',
     publicId: 'terraza',
     name: 'Terraza',
-    type: 'NFC',
+    type: 'TOQUE',
     location: 'Patio exterior',
     weight: 2,
   },
@@ -105,7 +105,7 @@ const CELSIUS_POINTS = [
     id: 'pt_aula_1',
     publicId: 'aula-1',
     name: 'Aula 1',
-    type: 'NFC',
+    type: 'TOQUE',
     location: 'Sede Centro',
     weight: 3,
   },
@@ -113,7 +113,7 @@ const CELSIUS_POINTS = [
     id: 'pt_aula_2',
     publicId: 'aula-2',
     name: 'Aula 2',
-    type: 'NFC',
+    type: 'TOQUE',
     location: 'Sede Centro',
     weight: 3,
   },
@@ -129,7 +129,7 @@ const CELSIUS_POINTS = [
     id: 'pt_biblioteca',
     publicId: 'biblioteca',
     name: 'Biblioteca',
-    type: 'NFC',
+    type: 'TOQUE',
     location: 'Sede Norte',
     weight: 2,
   },
@@ -137,7 +137,7 @@ const CELSIUS_POINTS = [
     id: 'pt_hall_celsius',
     publicId: 'hall-celsius',
     name: 'Hall de entrada',
-    type: 'NFC',
+    type: 'TOQUE',
     location: 'Sede Norte',
     weight: 2,
   },
@@ -257,7 +257,7 @@ function buildEvents(businessId: string, points: readonly SeedPoint[]) {
         businessId,
         pointId: point.id,
         type: isClick ? pickClickType() : 'view',
-        source: 'nfc',
+        source: 'toque',
         device: Math.random() < 0.72 ? 'mobile' : 'desktop',
         ts,
       })
@@ -402,6 +402,326 @@ async function seedSite(
   }
 }
 
+async function seedCash(business: { id: string }) {
+  const categories = [
+    { id: 'cashcat_insumos', name: 'Insumos', kind: 'expense', color: '#b91c1c' },
+    { id: 'cashcat_alquiler', name: 'Alquiler', kind: 'expense', color: '#b45309' },
+    { id: 'cashcat_ventas', name: 'Ventas manuales', kind: 'income', color: '#047857' },
+  ]
+
+  for (const category of categories) {
+    await prisma.cashCategory.upsert({
+      where: {
+        businessId_name_kind: {
+          businessId: business.id,
+          name: category.name,
+          kind: category.kind,
+        },
+      },
+      update: { color: category.color },
+      create: { ...category, businessId: business.id },
+    })
+  }
+
+  const movementCount = await prisma.cashMovement.count({
+    where: { businessId: business.id },
+  })
+  if (movementCount > 0) {
+    console.log(
+      `Skipped cash movements seed for ${business.id} (${movementCount} already exist).`
+    )
+    return
+  }
+
+  const now = Date.now()
+  await prisma.cashMovement.createMany({
+    data: [
+      {
+        id: 'cashmov_venta_1',
+        businessId: business.id,
+        categoryId: 'cashcat_ventas',
+        kind: 'income',
+        concept: 'Venta manual mostrador',
+        amountCents: 1850000,
+        method: 'cash',
+        status: 'reconciled',
+        occurredAt: new Date(now - 2 * DAY),
+        reconciledAt: new Date(now - 2 * DAY),
+      },
+      {
+        id: 'cashmov_insumos_1',
+        businessId: business.id,
+        categoryId: 'cashcat_insumos',
+        kind: 'expense',
+        concept: 'Compra de granos de cafe',
+        amountCents: 420000,
+        method: 'transfer',
+        status: 'confirmed',
+        occurredAt: new Date(now - DAY),
+      },
+      {
+        id: 'cashmov_alquiler_1',
+        businessId: business.id,
+        categoryId: 'cashcat_alquiler',
+        kind: 'expense',
+        concept: 'Alquiler del local',
+        amountCents: 1200000,
+        method: 'transfer',
+        status: 'reconciled',
+        occurredAt: new Date(now - 5 * DAY),
+        reconciledAt: new Date(now - 4 * DAY),
+      },
+    ],
+  })
+  console.log('Seeded 3 demo cash movements.')
+}
+
+async function seedDemoActivity(business: { id: string; name: string }) {
+  const orderCount = await prisma.order.count({
+    where: { businessId: business.id },
+  })
+
+  if (orderCount === 0) {
+    const now = Date.now()
+    const deliveredAt = new Date(now - 2 * DAY)
+    const pendingAt = new Date(now - 35 * 60 * 1000)
+    const coordinateAt = new Date(now - 12 * 60 * 1000)
+
+    await prisma.order.create({
+      data: {
+        id: 'order_demo_1',
+        businessId: business.id,
+        number: 1,
+        items: JSON.stringify([
+          {
+            menuItemId: 'mi_espresso',
+            name: 'Espresso',
+            price: '$2.800',
+            priceCents: 280000,
+            qty: 2,
+            totalCents: 560000,
+          },
+        ]),
+        totalCents: 560000,
+        fulfillment: 'pickup',
+        status: 'delivered',
+        statusMessage: 'Pedido entregado',
+        paymentStatus: 'paid',
+        paymentMethod: 'cash',
+        paidAt: deliveredAt,
+        customerName: 'Lucía',
+        customerPhone: '5491155552222',
+        statusHistory: JSON.stringify([
+          {
+            status: 'pending',
+            message: 'Recibimos tu pedido.',
+            at: new Date(now - 2 * DAY - 40 * 60 * 1000).toISOString(),
+          },
+          {
+            status: 'delivered',
+            message: 'Pedido entregado',
+            at: deliveredAt.toISOString(),
+          },
+        ]),
+        createdAt: new Date(now - 2 * DAY - 40 * 60 * 1000),
+      },
+    })
+
+    const paid = await prisma.payment.create({
+      data: {
+        id: 'pay_demo_order_1',
+        businessId: business.id,
+        orderId: 'order_demo_1',
+        provider: 'manual',
+        method: 'cash',
+        status: 'approved',
+        amountCents: 560000,
+        externalReference: 'order_demo_1',
+        paidAt: deliveredAt,
+      },
+    })
+
+    await prisma.cashMovement.create({
+      data: {
+        id: 'cashmov_order_1',
+        businessId: business.id,
+        orderId: 'order_demo_1',
+        paymentId: paid.id,
+        categoryId: 'cashcat_ventas',
+        kind: 'income',
+        concept: 'Pedido #1',
+        amountCents: 560000,
+        method: 'cash',
+        status: 'reconciled',
+        occurredAt: deliveredAt,
+        reconciledAt: deliveredAt,
+      },
+    })
+
+    await prisma.order.create({
+      data: {
+        id: 'order_demo_2',
+        businessId: business.id,
+        pointId: 'pt_mesa_1',
+        number: 2,
+        items: JSON.stringify([
+          {
+            menuItemId: 'mi_cold_brew',
+            name: 'Cold brew',
+            price: '$4.200',
+            priceCents: 420000,
+            qty: 1,
+            totalCents: 420000,
+          },
+        ]),
+        totalCents: 420000,
+        fulfillment: 'pickup',
+        status: 'preparing',
+        statusMessage: 'En preparación',
+        paymentStatus: 'pending_verification',
+        paymentMethod: 'transfer',
+        customerName: 'Juan',
+        customerPhone: '5491155553333',
+        note: 'Pasar a buscar a las 17.',
+        statusHistory: JSON.stringify([
+          {
+            status: 'pending',
+            message: 'Recibimos tu pedido.',
+            at: pendingAt.toISOString(),
+          },
+          {
+            status: 'preparing',
+            message: 'En preparación',
+            at: new Date(now - 20 * 60 * 1000).toISOString(),
+          },
+        ]),
+        createdAt: pendingAt,
+      },
+    })
+
+    await prisma.payment.create({
+      data: {
+        id: 'pay_demo_order_2',
+        businessId: business.id,
+        orderId: 'order_demo_2',
+        provider: 'manual',
+        method: 'transfer',
+        status: 'pending',
+        amountCents: 420000,
+        externalReference: 'order_demo_2',
+      },
+    })
+
+    await prisma.order.create({
+      data: {
+        id: 'order_demo_3',
+        businessId: business.id,
+        pointId: 'pt_mesa_2',
+        number: 3,
+        items: JSON.stringify([
+          {
+            menuItemId: 'mi_flat_white',
+            name: 'Flat white',
+            price: '$3.600',
+            priceCents: 360000,
+            qty: 1,
+            totalCents: 360000,
+          },
+          {
+            menuItemId: 'mi_medialuna',
+            name: 'Medialuna de manteca',
+            price: '$1.900',
+            priceCents: 190000,
+            qty: 2,
+            totalCents: 380000,
+          },
+        ]),
+        totalCents: 740000,
+        fulfillment: 'delivery',
+        status: 'pending',
+        statusMessage: 'Recibimos tu pedido.',
+        paymentStatus: 'pending_coordination',
+        paymentMethod: 'coordinate',
+        customerName: 'Mariana',
+        customerPhone: '5491155554444',
+        address: 'Av. Rivadavia 4321, 4B',
+        note: 'Timbre 4B. Coordinar pago por WhatsApp.',
+        statusHistory: JSON.stringify([
+          {
+            status: 'pending',
+            message: 'Recibimos tu pedido.',
+            at: coordinateAt.toISOString(),
+          },
+        ]),
+        createdAt: coordinateAt,
+      },
+    })
+
+    await prisma.notification.createMany({
+      data: [
+        {
+          id: 'notif_demo_coordinate',
+          businessId: business.id,
+          type: 'coordination',
+          title: 'Pedido #3 para coordinar',
+          body: 'Mariana quiere coordinar el pago y la entrega del pedido.',
+          orderId: 'order_demo_3',
+          meta: JSON.stringify({
+            customerName: 'Mariana',
+            customerPhone: '5491155554444',
+            totalCents: 740000,
+          }),
+          createdAt: coordinateAt,
+        },
+        {
+          id: 'notif_demo_verification',
+          businessId: business.id,
+          type: 'payment',
+          title: 'Pago a verificar · Pedido #2',
+          body: 'Juan informó una transferencia por $4.200. Verificá el ingreso.',
+          orderId: 'order_demo_2',
+          createdAt: pendingAt,
+        },
+      ],
+    })
+
+    console.log('Seeded 3 demo orders, payments and notifications.')
+  } else {
+    console.log(
+      `Skipped demo orders for ${business.id} (${orderCount} already exist).`
+    )
+  }
+
+  const feedbackCount = await prisma.feedback.count({
+    where: { businessId: business.id },
+  })
+  if (feedbackCount === 0) {
+    await prisma.feedback.createMany({
+      data: [
+        {
+          id: 'feedback_demo_1',
+          businessId: business.id,
+          pointId: 'pt_mesa_1',
+          name: 'Juan',
+          rating: 4,
+          message: 'Muy rico el café y la atención fue rápida.',
+          published: true,
+        },
+        {
+          id: 'feedback_demo_2',
+          businessId: business.id,
+          pointId: 'pt_mesa_2',
+          name: 'Mariana',
+          rating: 5,
+          message: 'Me encantó el flat white. Vuelvo seguro.',
+          published: false,
+        },
+      ],
+    })
+    console.log('Seeded 2 demo feedback entries.')
+  }
+}
+
 async function main() {
   const [adminPasswordHash, ownerPasswordHash] = await Promise.all([
     hash(env.ADMIN_PASSWORD, 12),
@@ -411,7 +731,7 @@ async function main() {
   const admin = await prisma.user.upsert({
     where: { email: env.ADMIN_EMAIL },
     update: {
-      name: 'Administrador NFC',
+      name: 'Administrador DETOQUE',
       role: 'ADMIN',
       status: 'ACTIVE',
       passwordHash: adminPasswordHash,
@@ -419,7 +739,7 @@ async function main() {
     create: {
       id: 'usr_admin',
       email: env.ADMIN_EMAIL,
-      name: 'Administrador NFC',
+      name: 'Administrador DETOQUE',
       role: 'ADMIN',
       status: 'ACTIVE',
       passwordHash: adminPasswordHash,
@@ -476,6 +796,7 @@ async function main() {
       brandDark: '#2a1710',
       brandAccent: '',
       commerceEnabled: true,
+      paymentMode: 'both',
       feedbackEnabled: true,
       fulfillmentModes: '["pickup","delivery"]',
       feedbackTitle: 'Contanos tu experiencia en Café Central',
@@ -505,6 +826,7 @@ async function main() {
       brandDark: '#2a1710',
       brandAccent: '',
       commerceEnabled: true,
+      paymentMode: 'both',
       feedbackEnabled: true,
       fulfillmentModes: '["pickup","delivery"]',
       feedbackTitle: 'Contanos tu experiencia en Café Central',
@@ -536,6 +858,7 @@ async function main() {
       brandDark: '#2d2d47',
       brandAccent: '#00aee7',
       commerceEnabled: false,
+      paymentMode: 'coordinate',
       feedbackEnabled: true,
       fulfillmentModes: '["pickup"]',
       feedbackTitle: 'Contanos tu experiencia en Instituto Celsius',
@@ -565,6 +888,7 @@ async function main() {
       brandDark: '#2d2d47',
       brandAccent: '#00aee7',
       commerceEnabled: false,
+      paymentMode: 'coordinate',
       feedbackEnabled: true,
       fulfillmentModes: '["pickup"]',
       feedbackTitle: 'Contanos tu experiencia en Instituto Celsius',
@@ -587,6 +911,8 @@ async function main() {
 
   await seedSite(business, 'gastronomia', owner.id)
   await seedSite(celsius, 'educacion', celsiusOwner.id)
+  await seedCash(business)
+  await seedDemoActivity(business)
 
   const leadCount = await prisma.lead.count()
 
@@ -598,7 +924,7 @@ async function main() {
           email: 'mariana@example.com',
           phone: '+54 9 11 5555-0101',
           businessType: 'Restaurante',
-          message: 'Quiero probar los puntos NFC en dos sucursales.',
+          message: 'Quiero probar los puntos detoque en dos sucursales.',
           status: 'NEW',
         },
         {
@@ -614,7 +940,7 @@ async function main() {
           email: 'lucia@example.com',
           phone: '+54 9 11 5555-0103',
           businessType: 'Hotelería',
-          message: 'Nos interesa integrar NFC con el menú del hotel.',
+          message: 'Nos interesa integrar el menú digital del hotel.',
           status: 'NEW',
         },
       ],

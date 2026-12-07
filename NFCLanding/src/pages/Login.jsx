@@ -6,16 +6,16 @@ import {
   Check,
   Lock,
   Mail,
-  Nfc,
+  ScanLine,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 
 import { useAuth } from "../store/useAuth";
 
-const DEMO_EMAIL = "demo@nfc.app";
+const DEMO_EMAIL = "demo@detoque.app";
 const DEMO_PASSWORD = "demo";
-const CELSIUS_EMAIL = "celsius@nfc.app";
+const CELSIUS_EMAIL = "celsius@detoque.app";
 
 function Login() {
   const { token, login } = useAuth();
@@ -59,7 +59,7 @@ function Login() {
         </Link>
 
         <span className="auth__eyebrow">
-          <Nfc size={14} />
+          <ScanLine size={14} />
           DASHBOARD DEMO
         </span>
 
@@ -69,7 +69,7 @@ function Login() {
         </h1>
 
         <p>
-          Entrá al panel para ver métricas, administrar puntos NFC y editar el
+          Entrá al panel para ver métricas, administrar puntos detoque y editar el
           contenido de tu página pública.
         </p>
 
@@ -80,7 +80,7 @@ function Login() {
           </li>
           <li>
             <Check size={16} />
-            Puntos NFC y QR administrables
+            Puntos detoque y QR administrables
           </li>
           <li>
             <Check size={16} />

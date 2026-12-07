@@ -1,6 +1,6 @@
 # detoque.
 
-Landing y demo de **detoque**, una plataforma NFC y QR para negocios. Incluye el sitio comercial, la página pública que abre el cliente al acercar el celular y un dashboard para el dueño del negocio.
+Landing y demo de **detoque**, una plataforma Toque y QR para negocios. Incluye el sitio comercial, la página pública que abre el cliente al acercar el celular y un dashboard para el dueño del negocio.
 
 ## Demo
 
@@ -11,11 +11,12 @@ Landing y demo de **detoque**, una plataforma NFC y QR para negocios. Incluye el
 - Login del dashboard: `/login`
 - Dashboard: `/dashboard` (permite cambiar entre ambos negocios)
 
-Credenciales del demo (cualquier email y contraseña funcionan):
+Credenciales del seed del backend (requieren `npm run dev` con la API activa):
 
 ```text
-demo@detoque.app
-demo
+Admin:    admin@detoque.app     / admin123   (superadmin)
+Café:     demo@detoque.app      / demo       (Café Central)
+Celsius:  celsius@detoque.app   / demo       (Instituto Celsius)
 ```
 
 ## Qué incluye
@@ -24,16 +25,17 @@ demo
 - Página pública mobile-first 100% enfocada en el cliente: accesos a WhatsApp, Instagram, reseñas, catálogo, ubicación y llamada. Sin datos ni enlaces administrativos.
 - Carrito de compra persistente por negocio, checkout con retiro en mostrador o delivery y seguimiento del último pedido.
 - Formulario de experiencias (estrellas + comentario) y testimonios publicados por el negocio.
-- Registro de visitas y clics por punto NFC/QR, separado por negocio.
+- Registro de visitas y clics por punto detoque/QR, separado por negocio.
 - Dashboard con métricas, gráfico por día, acciones más usadas, ranking de puntos y actividad reciente.
 - Administración de pedidos en vivo: filtros por estado y modo, avance de estados y mensaje editable para el cliente.
 - Moderación de experiencias: publicar, despublicar o eliminar.
-- Administración de puntos NFC/QR: crear, activar/desactivar, copiar enlace, probar y eliminar.
+- Administración de puntos detoque/QR: crear, activar/desactivar, copiar enlace, probar y eliminar.
 - Editor de contenido por negocio: datos, color de marca, catálogo, promociones, compra/carrito, modos de entrega y formulario de experiencias.
 - Editor de sitio por secciones: plantillas por rubro, portada, accesos, catálogo, promos, experiencias, ubicación, CTA y pie.
 - Borrador/publicado con historial de versiones, aprobación simulada y restauración.
-- Botones administrables con personalización por punto NFC/QR.
+- Botones administrables con personalización por punto detoque/QR.
 - Marca detoque removible en planes PRO y BUSINESS.
+- Biblioteca de imágenes por negocio: logo, portada y archivos extra se guardan en `server/uploads/<businessId>/` y se sirven en `/api/uploads/...`. Todos los planes incluyen **5 imágenes**; el cupo se puede ampliar con costo (`extraImageSlots`) y desde el editor se puede solicitar la ampliación.
 - URL corta estable de tags: `/t/:code`.
 - Persistencia en `localStorage` (demo sin backend) y sincronización entre pestañas del mismo navegador con `storage` + `BroadcastChannel`.
 
@@ -73,12 +75,13 @@ npm run dev
 - API: `http://localhost:4000`
 - Healthcheck: `http://localhost:4000/api/health`
 - Base local: `server/prisma/dev.db`
+- Imágenes subidas: `server/uploads/<businessId>/` (configurable con `UPLOAD_DIR`, servidas en `/api/uploads/...`; máx. 4 MB, PNG/JPG/WEBP/GIF; cupo base de 5 por negocio, ampliable con costo)
 
 Credenciales del seed:
 
 ```text
-Admin: admin@nfc.app / admin123
-Dueño: demo@nfc.app / demo
+Admin: admin@detoque.app / admin123
+Dueño: demo@detoque.app / demo
 ```
 
 ### API
