@@ -3180,3 +3180,21 @@ html[data-theme="dark"] .lp-plan--featured:hover {
     animation: none;
   }
 }
+
+.lp-plan__note {
+  min-height: 0 !important;
+  margin-top: 0.35rem;
+  color: var(--lp-primary);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lp-plan--featured .lp-plan__note {
+  color: var(--lp-yellow);
+}
+
+.lp-plan__head p + p {
+  margin-top: 0.55rem;
+}

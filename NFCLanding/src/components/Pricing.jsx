@@ -1,52 +1,57 @@
 import { Check } from "lucide-react";
 
+const PLANS = [
+  {
+    name: "START",
+    description: "Para comenzar a conectar tu negocio.",
+    price: "$25.000",
+    priceNote: "Pago único · 1 punto detoque + QR",
+    featured: false,
+    features: [
+      "1 punto detoque + QR",
+      "Página digital personalizada",
+      "Información del negocio",
+      "WhatsApp y redes sociales",
+      "Enlace a Google",
+    ],
+    button: "Quiero empezar",
+  },
+  {
+    name: "PRO",
+    description: "Para negocios que quieren aprovechar más.",
+    price: "$45.000",
+    priceNote: "Pago único · hasta 3 puntos detoque",
+    featured: true,
+    features: [
+      "Todo lo incluido en START",
+      "Múltiples puntos detoque",
+      "Menú o catálogo digital",
+      "Promociones",
+      "Personalización avanzada",
+      "Estadísticas de interacción",
+    ],
+    button: "Elegir PRO",
+  },
+  {
+    name: "BUSINESS",
+    description: "Para empresas y negocios con múltiples puntos.",
+    price: null,
+    priceNote: "Presupuesto según alcance",
+    featured: false,
+    features: [
+      "Múltiples sucursales",
+      "Múltiples puntos detoque",
+      "Dashboard centralizado",
+      "Estadísticas avanzadas",
+      "Gestión de contenidos",
+      "Soluciones personalizadas",
+    ],
+    button: "Hablar con nosotros",
+  },
+];
+
 function Pricing() {
-  const plans = [
-    {
-      name: "START",
-      description: "Para comenzar a conectar tu negocio.",
-      price: "Consultar",
-      featured: false,
-      features: [
-        "1 punto detoque + QR",
-        "Página digital personalizada",
-        "Información del negocio",
-        "WhatsApp y redes sociales",
-        "Enlace a Google",
-      ],
-      button: "Quiero empezar",
-    },
-    {
-      name: "PRO",
-      description: "Para negocios que quieren aprovechar más.",
-      price: "Consultar",
-      featured: true,
-      features: [
-        "Todo lo incluido en START",
-        "Múltiples puntos detoque",
-        "Menú o catálogo digital",
-        "Promociones",
-        "Personalización avanzada",
-        "Estadísticas de interacción",
-      ],
-      button: "Elegir PRO",
-    },
-    {
-      name: "BUSINESS",
-      description: "Para empresas con múltiples puntos.",
-      price: "A medida",
-      featured: false,
-      features: [
-        "Múltiples sucursales",
-        "Múltiples puntos detoque",
-        "Dashboard centralizado",
-        "Estadísticas avanzadas",
-        "Gestión de contenidos",
-        "Soluciones personalizadas",
-      ],
-      button: "Hablar con nosotros",
-    },
-  ];
+  const plans = PLANS;
 
   return (
     <section className="lp-section lp-pricing" id="planes">
@@ -75,7 +80,8 @@ function Pricing() {
 
               <div className="lp-plan__head">
                 <span className="lp-plan__name">{plan.name}</span>
-                <h3>{plan.price}</h3>
+                <h3>{plan.price ? `Desde ${plan.price}` : "A medida"}</h3>
+                <p className="lp-plan__note">{plan.priceNote}</p>
                 <p>{plan.description}</p>
               </div>
 
